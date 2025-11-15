@@ -1,0 +1,63 @@
+version: '3.8'
+
+# Test configuration - lightweight setup for integration tests
+
+services:
+  redis:
+    image: redis:7-alpine
+    container_name: orag-test-redis
+    ports:
+      - "6379:6379"
+    tmpfs:
+      - /data
+    networks:
+      - orag-test-network
+
+  milvus-etcd:
+    image: quay.io/coreos/etcd:v3.5.5
+    container_name: orag-test-etcd
+    environment:
+      - ETCD_AUTO_COMPACTION_MODE=revision
+      - ETCD_AUTO_COMPACTION_RETENTION=1000
+    command: etcd -advertise-client-urls=http://127.0.0.1:2379 -listen-client-urls http://0.0.0.0:2379
+    tmpfs:
+      - /etcd
+    networks:
+      - orag-test-network
+
+  milvus-minio:
+    image: minio/minio:RELEASE.2023-03-20T20-16-18Z
+    container_name: orag-test-minio
+    environment:
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin
+    command: minio server /minio_data
+    tmpfs:
+      - /minio_data
+    networks:
+      - orag-test-network
+
+  milvus:
+    image: milvusdb/milvus:v2.3.3
+    container_name: orag-test-milvus
+    depends_on:
+      - milvus-etcd
+      - milvus-minio
+    environment:
+      ETCD_ENDPOINTS: milvus-etcd:2379
+      MINIO_ADDRESS: milvus-minio:9000
+    ports:
+      - "19530:19530"
+    tmpfs:
+      - /var/lib/milvus
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9091/healthz"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - orag-test-network
+
+networks:
+  orag-test-network:
+    driver: bridge

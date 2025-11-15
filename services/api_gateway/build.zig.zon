@@ -1,0 +1,17 @@
+.{
+    .name = "api_gateway",
+    .version = "0.1.0",
+    .minimum_zig_version = "0.11.0",
+
+    .dependencies = .{
+        .zig_libs = .{
+            .path = "../../shared/zig_libs",
+        },
+    },
+
+    .paths = .{
+        "build.zig",
+        "build.zig.zon",
+        "src",
+    },
+}

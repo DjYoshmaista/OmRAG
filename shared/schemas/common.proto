@@ -1,0 +1,477 @@
+syntax = "proto3";
+
+package omega_rag.common;
+
+import "google/protobuf/timestamp.proto";
+import "google/protobuf/any.proto";
+
+// Common message types and enums used across
+// multiple services in the Omega-RAG system
+
+// ============================================================================
+// COMMON ENUMS
+// ============================================================================
+
+// Status enum for general operation status
+enum Status {
+  STATUS_UNSPECIFIED = 0;
+  STATUS_SUCCESS = 1;
+  STATUS_ERROR = 2;
+  STATUS_PENDING = 3;
+  STATUS_PROCESSING = 4;
+  STATUS_COMPLETED = 5;
+  STATUS_FAILED = 6;
+  STATUS_CANCELLED = 7;
+  STATUS_TIMEOUT = 8;
+  STATUS_PARTIAL = 9;
+}
+
+// Priority enum for task and operation priority
+enum Priority {
+  PRIORITY_UNSPECIFIED = 0;
+  PRIORITY_CRITICAL = 1;
+  PRIORITY_HIGH = 2;
+  PRIORITY_MEDIUM = 3;
+  PRIORITY_LOW = 4;
+  PRIORITY_BACKGROUND = 5;
+}
+
+// HealthStatus enum for service health
+enum HealthStatus {
+  HEALTH_STATUS_UNSPECIFIED = 0;
+  HEALTH_STATUS_HEALTHY = 1;
+  HEALTH_STATUS_DEGRADED = 2;
+  HEALTH_STATUS_UNHEALTHY = 3;
+  HEALTH_STATUS_MAINTENANCE = 4;
+  HEALTH_STATUS_UNKNOWN = 5;
+}
+
+// LogLevel enum for logging levels
+enum LogLevel {
+  LOG_LEVEL_UNSPECIFIED = 0;
+  LOG_LEVEL_DEBUG = 1;
+  LOG_LEVEL_INFO = 2;
+  LOG_LEVEL_WARNING = 3;
+  LOG_LEVEL_ERROR = 4;
+  LOG_LEVEL_CRITICAL = 5;
+}
+
+// DataType enum for different data types
+enum DataType {
+  DATA_TYPE_UNSPECIFIED = 0;
+  DATA_TYPE_STRING = 1;
+  DATA_TYPE_INTEGER = 2;
+  DATA_TYPE_FLOAT = 3;
+  DATA_TYPE_BOOLEAN = 4;
+  DATA_TYPE_BYTES = 5;
+  DATA_TYPE_JSON = 6;
+  DATA_TYPE_PROTOBUF = 7;
+  DATA_TYPE_VECTOR = 8;
+  DATA_TYPE_IMAGE = 9;
+  DATA_TYPE_AUDIO = 10;
+  DATA_TYPE_VIDEO = 11;
+  DATA_TYPE_DOCUMENT = 12;
+}
+
+// EncodingFormat enum for data encoding
+enum EncodingFormat {
+  ENCODING_FORMAT_UNSPECIFIED = 0;
+  ENCODING_FORMAT_UTF8 = 1;
+  ENCODING_FORMAT_UTF16 = 2;
+  ENCODING_FORMAT_ASCII = 3;
+  ENCODING_FORMAT_BASE64 = 4;
+  ENCODING_FORMAT_HEX = 5;
+  ENCODING_FORMAT_BINARY = 6;
+}
+
+// CompressionFormat enum for compression
+enum CompressionFormat {
+  COMPRESSION_FORMAT_UNSPECIFIED = 0;
+  COMPRESSION_FORMAT_NONE = 1;
+  COMPRESSION_FORMAT_GZIP = 2;
+  COMPRESSION_FORMAT_ZLIB = 3;
+  COMPRESSION_FORMAT_LZ4 = 4;
+  COMPRESSION_FORMAT_SNAPPY = 5;
+  COMPRESSION_FORMAT_BROTLI = 6;
+}
+
+// ============================================================================
+// COMMON MESSAGES
+// ============================================================================
+
+// Error message for standardized error reporting
+message Error {
+  string code = 1;                                                // Error code
+  string message = 2;                                              // Error message
+  string details = 3;                                              // Detailed error information
+  string type = 4;                                                // Error type/category
+  int32 http_status_code = 5;                                     // HTTP status code if applicable
+  map<string, string> metadata = 6;                               // Additional error metadata
+  repeated string stack_trace = 7;                                  // Error stack trace
+  google.protobuf.Timestamp timestamp = 8;                        // Error timestamp
+  string request_id = 9;                                         // Request ID that caused error
+  string service = 10;                                            // Service where error occurred
+  string version = 11;                                            // Service version
+}
+
+// Response message for standardized API responses
+message Response {
+  bool success = 1;                                               // Operation success status
+  string message = 2;                                              // Response message
+  string code = 3;                                                // Response code
+  google.protobuf.Any data = 4;                                    // Response data
+  Error error = 5;                                                // Error information if failed
+  map<string, string> metadata = 6;                               // Response metadata
+  google.protobuf.Timestamp timestamp = 7;                        // Response timestamp
+  string request_id = 8;                                         // Original request ID
+  string version = 9;                                             // API version
+  repeated string warnings = 10;                                   // Response warnings
+}
+
+// PaginationRequest for paginated operations
+message PaginationRequest {
+  int32 page = 1;                                                // Page number (1-based)
+  int32 page_size = 2;                                            // Page size
+  int32 offset = 3;                                               // Offset for pagination
+  string cursor = 4;                                               // Cursor for cursor-based pagination
+  bool include_total = 5;                                          // Include total count
+  bool include_metadata = 6;                                       // Include pagination metadata
+}
+
+// PaginationResponse for paginated results
+message PaginationResponse {
+  int32 current_page = 1;                                         // Current page number
+  int32 page_size = 2;                                            // Page size
+  int32 total_items = 3;                                          // Total number of items
+  int32 total_pages = 4;                                          // Total number of pages
+  bool has_next = 5;                                              // Has next page
+  bool has_previous = 6;                                           // Has previous page
+  string next_cursor = 7;                                           // Next cursor for cursor-based pagination
+  string previous_cursor = 8;                                        // Previous cursor
+  map<string, string> metadata = 9;                               // Pagination metadata
+}
+
+// SortRequest for sorting operations
+message SortRequest {
+  string field = 1;                                                // Field to sort by
+  SortDirection direction = 2;                                       // Sort direction
+  bool case_sensitive = 3;                                         // Case sensitive sort
+  string locale = 4;                                               // Locale for sorting
+  repeated string secondary_fields = 5;                               // Secondary sort fields
+  repeated SortDirection secondary_directions = 6;                     // Secondary sort directions
+}
+
+// SortDirection enum for sort direction
+enum SortDirection {
+  SORT_DIRECTION_UNSPECIFIED = 0;
+  SORT_DIRECTION_ASCENDING = 1;
+  SORT_DIRECTION_DESCENDING = 2;
+}
+
+// FilterRequest for filtering operations
+message FilterRequest {
+  string field = 1;                                                // Field to filter on
+  FilterOperator operator = 2;                                      // Filter operator
+  repeated string values = 3;                                       // Filter values
+  bool case_sensitive = 4;                                         // Case sensitive filter
+  bool negate = 5;                                                // Negate filter condition
+  repeated FilterRequest sub_filters = 6;                             // Sub-filters for complex conditions
+  FilterLogic logic = 7;                                          // Logic for combining sub-filters
+}
+
+// FilterOperator enum for filter operations
+enum FilterOperator {
+  FILTER_OPERATOR_UNSPECIFIED = 0;
+  FILTER_OPERATOR_EQUALS = 1;
+  FILTER_OPERATOR_NOT_EQUALS = 2;
+  FILTER_OPERATOR_GREATER_THAN = 3;
+  FILTER_OPERATOR_GREATER_THAN_OR_EQUAL = 4;
+  FILTER_OPERATOR_LESS_THAN = 5;
+  FILTER_OPERATOR_LESS_THAN_OR_EQUAL = 6;
+  FILTER_OPERATOR_CONTAINS = 7;
+  FILTER_OPERATOR_NOT_CONTAINS = 8;
+  FILTER_OPERATOR_STARTS_WITH = 9;
+  FILTER_OPERATOR_ENDS_WITH = 10;
+  FILTER_OPERATOR_IN = 11;
+  FILTER_OPERATOR_NOT_IN = 12;
+  FILTER_OPERATOR_IS_NULL = 13;
+  FILTER_OPERATOR_IS_NOT_NULL = 14;
+  FILTER_OPERATOR_REGEX = 15;
+  FILTER_OPERATOR_FUZZY = 16;
+}
+
+// FilterLogic enum for combining filters
+enum FilterLogic {
+  FILTER_LOGIC_UNSPECIFIED = 0;
+  FILTER_LOGIC_AND = 1;
+  FILTER_LOGIC_OR = 2;
+  FILTER_LOGIC_NOT = 3;
+}
+
+// SearchRequest for search operations
+message SearchRequest {
+  string query = 1;                                                // Search query
+  SearchType type = 2;                                            // Search type
+  repeated string fields = 3;                                       // Fields to search in
+  int32 limit = 4;                                                // Maximum results
+  int32 offset = 5;                                               // Search offset
+  float threshold = 6;                                             // Search threshold
+  bool fuzzy = 7;                                                 // Fuzzy search enabled
+  repeated string filters = 8;                                       // Search filters
+  map<string, string> parameters = 9;                             // Search parameters
+  repeated string boost_fields = 10;                                 // Fields to boost
+  repeated float boost_values = 11;                                 // Boost values
+}
+
+// SearchType enum for search types
+enum SearchType {
+  SEARCH_TYPE_UNSPECIFIED = 0;
+  SEARCH_TYPE_FULLTEXT = 1;
+  SEARCH_TYPE_EXACT = 2;
+  SEARCH_TYPE_PREFIX = 3;
+  SEARCH_TYPE_WILDCARD = 4;
+  SEARCH_TYPE_REGEX = 5;
+  SEARCH_TYPE_FUZZY = 6;
+  SEARCH_TYPE_SEMANTIC = 7;
+  SEARCH_TYPE_HYBRID = 8;
+}
+
+// Metric for monitoring and analytics
+message Metric {
+  string name = 1;                                                // Metric name
+  double value = 2;                                               // Metric value
+  string unit = 3;                                                // Metric unit
+  DataType type = 4;                                              // Data type
+  map<string, string> labels = 5;                                 // Metric labels
+  google.protobuf.Timestamp timestamp = 6;                        // Metric timestamp
+  string source = 7;                                              // Metric source
+  map<string, double> dimensions = 8;                             // Metric dimensions
+  double min_value = 9;                                          // Minimum value
+  double max_value = 10;                                         // Maximum value
+  double sum_value = 11;                                         // Sum of values
+  int64 count = 12;                                              // Number of values
+  double average = 13;                                            // Average value
+}
+
+// HealthCheck for service health monitoring
+message HealthCheck {
+  string service_name = 1;                                         // Service name
+  HealthStatus status = 2;                                         // Health status
+  string message = 3;                                              // Health message
+  google.protobuf.Timestamp timestamp = 4;                        // Check timestamp
+  double response_time_ms = 5;                                    // Response time
+  string version = 6;                                             // Service version
+  map<string, string> details = 7;                               // Additional health details
+  repeated HealthCheck checks = 8;                                  // Sub-health checks
+  map<string, Metric> metrics = 9;                               // Health metrics
+}
+
+// Config for configuration management
+message Config {
+  string key = 1;                                                // Configuration key
+  string value = 2;                                              // Configuration value
+  DataType type = 3;                                              // Value data type
+  string description = 4;                                         // Configuration description
+  bool is_sensitive = 5;                                         // Sensitive configuration
+  bool is_required = 6;                                           // Required configuration
+  string default_value = 7;                                       // Default value
+  repeated string allowed_values = 8;                                 // Allowed values
+  map<string, string> validation_rules = 9;                       // Validation rules
+  string category = 10;                                           // Configuration category
+  string environment = 11;                                        // Environment (dev, staging, prod)
+  google.protobuf.Timestamp updated_at = 12;                      // Last update time
+  string updated_by = 13;                                         // Updated by
+  int32 version = 14;                                            // Configuration version
+}
+
+// Event for system events and notifications
+message Event {
+  string id = 1;                                                 // Event ID
+  string type = 2;                                                // Event type
+  string source = 3;                                               // Event source
+  google.protobuf.Timestamp timestamp = 4;                        // Event timestamp
+  string message = 5;                                              // Event message
+  LogLevel level = 6;                                             // Event level
+  map<string, string> data = 7;                                 // Event data
+  map<string, string> metadata = 8;                               // Event metadata
+  string session_id = 9;                                         // Session ID
+  string user_id = 10;                                            // User ID
+  string correlation_id = 11;                                      // Correlation ID
+  repeated string tags = 12;                                       // Event tags
+  string version = 13;                                             // Event schema version
+}
+
+// File for file operations
+message File {
+  string id = 1;                                                 // File ID
+  string name = 2;                                                // File name
+  string path = 3;                                                // File path
+  string mime_type = 4;                                           // MIME type
+  int64 size_bytes = 5;                                          // File size in bytes
+  string checksum = 6;                                             // File checksum
+  EncodingFormat encoding = 7;                                      // Text encoding
+  CompressionFormat compression = 8;                                 // Compression format
+  google.protobuf.Timestamp created_at = 9;                        // Creation time
+  google.protobuf.Timestamp updated_at = 10;                       // Update time
+  google.protobuf.Timestamp accessed_at = 11;                       // Last access time
+  map<string, string> metadata = 12;                               // File metadata
+  repeated string tags = 13;                                       // File tags
+  string owner = 14;                                              // File owner
+  repeated string permissions = 15;                                 // File permissions
+  bool is_public = 16;                                           // Public file flag
+  string storage_location = 17;                                    // Storage location
+  repeated string versions = 18;                                   // File versions
+  string parent_id = 19;                                         // Parent directory ID
+  repeated string child_ids = 20;                                  // Child file/directory IDs
+}
+
+// User for user management
+message User {
+  string id = 1;                                                 // User ID
+  string username = 2;                                            // Username
+  string email = 3;                                                // Email address
+  string full_name = 4;                                            // Full name
+  string first_name = 5;                                           // First name
+  string last_name = 6;                                            // Last name
+  repeated string roles = 7;                                        // User roles
+  repeated string permissions = 8;                                   // User permissions
+  UserStatus status = 9;                                          // User status
+  google.protobuf.Timestamp created_at = 10;                        // Account creation time
+  google.protobuf.Timestamp updated_at = 11;                       // Last update time
+  google.protobuf.Timestamp last_login = 12;                       // Last login time
+  map<string, string> preferences = 13;                           // User preferences
+  map<string, string> metadata = 14;                               // User metadata
+  repeated string tags = 15;                                       // User tags
+  string timezone = 16;                                           // User timezone
+  string locale = 17;                                             // User locale
+  string avatar_url = 18;                                         // Avatar URL
+  bool is_active = 19;                                           // Active user flag
+  bool email_verified = 20;                                       // Email verification status
+  repeated string sessions = 21;                                   // Active sessions
+  map<string, string> security_settings = 22;                       // Security settings
+}
+
+// UserStatus enum for user status
+enum UserStatus {
+  USER_STATUS_UNSPECIFIED = 0;
+  USER_STATUS_ACTIVE = 1;
+  USER_STATUS_INACTIVE = 2;
+  USER_STATUS_SUSPENDED = 3;
+  USER_STATUS_BANNED = 4;
+  USER_STATUS_PENDING_VERIFICATION = 5;
+  USER_STATUS_LOCKED = 6;
+}
+
+// Session for session management
+message Session {
+  string id = 1;                                                 // Session ID
+  string user_id = 2;                                             // User ID
+  string session_type = 3;                                         // Session type
+  google.protobuf.Timestamp created_at = 4;                        // Session creation time
+  google.protobuf.Timestamp expires_at = 5;                         // Session expiration time
+  google.protobuf.Timestamp last_activity = 6;                       // Last activity time
+  string ip_address = 7;                                          // IP address
+  string user_agent = 8;                                          // User agent
+  map<string, string> metadata = 9;                               // Session metadata
+  repeated string permissions = 10;                                   // Session permissions
+  bool is_active = 11;                                           // Active session flag
+  string device_id = 12;                                          // Device ID
+  string location = 13;                                           // Geographic location
+  repeated string security_flags = 14;                               // Security flags
+  map<string, string> context = 15;                               // Session context
+}
+
+// ============================================================================
+// UTILITY MESSAGES
+// ============================================================================
+
+// KeyValuePair for simple key-value pairs
+message KeyValuePair {
+  string key = 1;                                                // Key
+  string value = 2;                                               // Value
+  string type = 3;                                                // Value type
+  map<string, string> metadata = 4;                               // Additional metadata
+}
+
+// Coordinate for geographic coordinates
+message Coordinate {
+  double latitude = 1;                                            // Latitude
+  double longitude = 2;                                           // Longitude
+  double altitude = 3;                                            // Altitude (optional)
+  string coordinate_system = 4;                                     // Coordinate system
+  double accuracy = 5;                                            // Accuracy in meters
+  google.protobuf.Timestamp timestamp = 6;                        // Coordinate timestamp
+}
+
+// Range for numeric ranges
+message Range {
+  double min_value = 1;                                           // Minimum value
+  double max_value = 2;                                           // Maximum value
+  bool inclusive_min = 3;                                         // Include minimum value
+  bool inclusive_max = 4;                                         // Include maximum value
+  string unit = 5;                                                // Unit of measurement
+}
+
+// TimeInterval for time ranges
+message TimeInterval {
+  google.protobuf.Timestamp start_time = 1;                     // Start time
+  google.protobuf.Timestamp end_time = 2;                       // End time
+  bool inclusive_start = 3;                                       // Include start time
+  bool inclusive_end = 4;                                         // Include end time
+  string timezone = 5;                                            // Timezone
+  string description = 6;                                         // Interval description
+}
+
+// Version for version management
+message Version {
+  string major = 1;                                                // Major version
+  string minor = 2;                                                // Minor version
+  string patch = 3;                                                // Patch version
+  string pre_release = 4;                                         // Pre-release identifier
+  string build_metadata = 5;                                       // Build metadata
+  string full_version = 6;                                         // Full version string
+  google.protobuf.Timestamp release_date = 7;                     // Release date
+  string commit_hash = 8;                                         // Git commit hash
+  string build_number = 9;                                         // Build number
+  bool is_stable = 10;                                           // Stable release flag
+  repeated string dependencies = 11;                                 // Version dependencies
+  map<string, string> compatibility = 12;                         // Compatibility information
+}
+
+// ============================================================================
+// VALIDATION MESSAGES
+// ============================================================================
+
+// ValidationResult for validation results
+message ValidationResult {
+  bool is_valid = 1;                                             // Validation result
+  repeated ValidationError errors = 2;                             // Validation errors
+  repeated ValidationWarning warnings = 3;                           // Validation warnings
+  map<string, string> field_errors = 4;                           // Field-specific errors
+  map<string, string> field_warnings = 5;                       // Field-specific warnings
+  string validation_rule = 6;                                     // Applied validation rule
+  google.protobuf.Timestamp validated_at = 7;                     // Validation timestamp
+  string validated_by = 8;                                         // Validation source
+}
+
+// ValidationError for validation errors
+message ValidationError {
+  string field = 1;                                               // Field with error
+  string code = 2;                                                // Error code
+  string message = 3;                                              // Error message
+  string value = 4;                                                // Invalid value
+  string constraint = 5;                                           // Violated constraint
+  string severity = 6;                                             // Error severity
+  map<string, string> context = 7;                               // Error context
+}
+
+// ValidationWarning for validation warnings
+message ValidationWarning {
+  string field = 1;                                               // Field with warning
+  string code = 2;                                                // Warning code
+  string message = 3;                                              // Warning message
+  string value = 4;                                                // Warning value
+  string recommendation = 5;                                        // Recommendation
+  string severity = 6;                                             // Warning severity
+  map<string, string> context = 7;                               // Warning context
+}

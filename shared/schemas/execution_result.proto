@@ -1,0 +1,477 @@
+syntax = "proto3";
+
+package omega_rag.execution;
+
+import "google/protobuf/timestamp.proto";
+import "common.proto";
+
+// ExecutionResult represents the outcome of executing
+// a plan or subtask by the Executor service
+message ExecutionResult {
+  string id = 1;                                              // Unique result identifier
+  google.protobuf.Timestamp created_at = 2;                        // Result creation time
+  google.protobuf.Timestamp completed_at = 3;                      // Completion time
+  
+  // Execution classification
+  ExecutionType type = 4;                                       // Type of execution
+  ExecutionStatus status = 5;                                    // Execution status
+  string source_service = 6;                                     // Service that initiated execution
+  string session_id = 7;                                        // Session identifier
+  string user_id = 8;                                          // User identifier
+  
+  // Plan information
+  string plan_id = 9;                                           // Plan ID that was executed
+  string execution_id = 10;                                      // Execution identifier
+  repeated string executed_subtask_ids = 11;                       // Executed subtask IDs
+  
+  // Execution details
+  string action = 12;                                            // Action performed
+  map<string, string> parameters = 13;                             // Execution parameters
+  repeated string inputs = 14;                                    // Execution inputs
+  repeated string outputs = 15;                                   // Execution outputs
+  
+  // Results and outcomes
+  bool success = 16;                                            // Execution success status
+  string result_message = 17;                                     // Result description
+  map<string, string> results = 18;                               // Execution results
+  repeated string artifacts = 19;                                  // Generated artifacts
+  repeated string warnings = 20;                                   // Execution warnings
+  
+  // Performance metrics
+  float execution_time_ms = 21;                                  // Execution time in milliseconds
+  float cpu_time_ms = 22;                                       // CPU time used
+  float memory_usage_mb = 23;                                    // Memory usage in MB
+  map<string, float> performance_metrics = 24;                      // Additional performance data
+  
+  // Quality assessment
+  float quality_score = 25;                                      // Quality assessment (0.0 to 1.0)
+  float accuracy = 26;                                           // Accuracy of execution
+  float completeness = 27;                                        // Completeness of execution
+  float efficiency = 28;                                         // Efficiency of execution
+  map<string, float> quality_metrics = 29;                         // Additional quality metrics
+  
+  // Error information
+  string error_code = 30;                                        // Error code if failed
+  string error_message = 31;                                      // Error message if failed
+  string error_details = 32;                                     // Detailed error information
+  repeated string error_stack = 33;                                // Error stack trace
+  string failure_point = 34;                                     // Point of failure
+  
+  // Resource usage
+  map<string, float> resource_usage = 35;                         // Resource usage by type
+  repeated string tools_used = 36;                                 // Tools used during execution
+  repeated string services_called = 37;                             // External services called
+  float total_cost = 38;                                         // Total execution cost
+  
+  // Context and environment
+  map<string, string> execution_context = 39;                       // Execution context
+  map<string, string> environment_info = 40;                        // Environment information
+  repeated string dependencies_used = 41;                            // Dependencies used
+  map<string, string> configuration = 42;                           // Configuration used
+  
+  // Feedback and learning
+  ExecutionFeedback feedback = 43;                                 // Execution feedback
+  repeated string improvement_suggestions = 44;                       // Improvement suggestions
+  map<string, float> learning_signals = 45;                         // Learning signals for RL
+  
+  // Metadata
+  map<string, string> metadata = 46;                             // Additional metadata
+  repeated string tags = 47;                                      // Result tags
+  int32 priority = 48;                                           // Execution priority
+  string version = 49;                                           // Execution version
+}
+
+// ExecutionType enum for different execution types
+enum ExecutionType {
+  EXECUTION_TYPE_UNSPECIFIED = 0;
+  EXECUTION_TYPE_PLAN_EXECUTION = 1;                               // Full plan execution
+  EXECUTION_TYPE_SUBTASK_EXECUTION = 2;                            // Individual subtask execution
+  EXECUTION_TYPE_TOOL_EXECUTION = 3;                               // Tool execution
+  EXECUTION_TYPE_API_CALL = 4;                                     // External API call
+  EXECUTION_TYPE_FILE_OPERATION = 5;                               // File system operation
+  EXECUTION_TYPE_DATA_PROCESSING = 6;                               // Data processing task
+  EXECUTION_TYPE_COMPUTATION = 7;                                 // Computation task
+  EXECUTION_TYPE_VALIDATION = 8;                                   // Validation task
+  EXECUTION_TYPE_USER_INTERACTION = 9;                             // User interaction task
+}
+
+// ExecutionStatus enum for execution lifecycle
+enum ExecutionStatus {
+  EXECUTION_STATUS_UNSPECIFIED = 0;
+  EXECUTION_STATUS_PENDING = 1;                                   // Pending execution
+  EXECUTION_STATUS_RUNNING = 2;                                   // Currently running
+  EXECUTION_STATUS_COMPLETED = 3;                                  // Completed successfully
+  EXECUTION_STATUS_FAILED = 4;                                     // Failed execution
+  EXECUTION_STATUS_CANCELLED = 5;                                   // Cancelled execution
+  EXECUTION_STATUS_TIMEOUT = 6;                                    // Timed out
+  EXECUTION_STATUS_PARTIAL = 7;                                    // Partially completed
+  EXECUTION_STATUS_RETRYING = 8;                                   // Being retried
+  EXECUTION_STATUS_BLOCKED = 9;                                    // Blocked by dependencies
+}
+
+// ExecutionFeedback for execution feedback
+message ExecutionFeedback {
+  // User feedback
+  float user_satisfaction = 1;                                   // User satisfaction (0.0 to 1.0)
+  string user_comments = 2;                                       // User comments
+  repeated string user_issues = 3;                                  // Issues reported by user
+  repeated string user_suggestions = 4;                             // User suggestions
+  
+  // System feedback
+  float system_confidence = 5;                                    // System confidence in result
+  repeated string system_warnings = 6;                               // System warnings
+  repeated string system_recommendations = 7;                         // System recommendations
+  
+  // Quality feedback
+  float result_accuracy = 8;                                     // Accuracy of result
+  float result_completeness = 9;                                  // Completeness of result
+  float result_relevance = 10;                                   // Relevance to original request
+  repeated string quality_issues = 11;                               // Quality issues identified
+  
+  // Performance feedback
+  float performance_rating = 12;                                  // Performance rating (0.0 to 1.0)
+  repeated string performance_issues = 13;                           // Performance issues
+  repeated string optimization_suggestions = 14;                      // Optimization suggestions
+  
+  // Learning feedback
+  repeated string learned_patterns = 15;                            // Patterns learned
+  repeated string improvement_areas = 16;                            // Areas for improvement
+  map<string, float> learning_metrics = 17;                         // Learning metrics
+  
+  // Context feedback
+  map<string, string> context_analysis = 18;                       // Context analysis
+  repeated string missing_context = 19;                             // Missing context information
+  repeated string additional_context_needed = 20;                     // Additional context needed
+  
+  // Feedback metadata
+  google.protobuf.Timestamp feedback_time = 21;                      // When feedback was provided
+  string feedback_source = 22;                                    // Source of feedback
+  float feedback_confidence = 23;                                 // Confidence in feedback
+  map<string, string> feedback_metadata = 24;                       // Additional feedback metadata
+}
+
+// SubTaskResult for individual subtask execution
+message SubTaskResult {
+  string subtask_id = 1;                                        // Subtask identifier
+  string subtask_title = 2;                                     // Subtask title
+  ExecutionStatus status = 3;                                    // Subtask execution status
+  bool success = 4;                                             // Subtask success status
+  
+  // Timing
+  google.protobuf.Timestamp started_at = 5;                       // Start time
+  google.protobuf.Timestamp completed_at = 6;                     // Completion time
+  float duration_ms = 7;                                        // Execution duration
+  
+  // Results
+  map<string, string> results = 8;                              // Subtask results
+  repeated string outputs = 9;                                    // Subtask outputs
+  repeated string artifacts = 10;                                 // Generated artifacts
+  
+  // Performance
+  map<string, float> performance_metrics = 11;                      // Performance metrics
+  float resource_usage = 12;                                     // Resource usage
+  
+  // Error information
+  string error_code = 13;                                        // Error code if failed
+  string error_message = 14;                                     // Error message if failed
+  repeated string error_details = 15;                               // Error details
+  
+  // Dependencies
+  repeated string dependencies = 16;                               // Subtask dependencies
+  repeated string dependents = 17;                                // Subtasks that depend on this
+  bool parallel_execution = 18;                                   // Executed in parallel
+  
+  // Feedback
+  SubTaskFeedback feedback = 19;                                 // Subtask-specific feedback
+  repeated string improvement_suggestions = 20;                       // Improvement suggestions
+}
+
+// SubTaskFeedback for subtask feedback
+message SubTaskFeedback {
+  float success_rating = 1;                                     // Success rating (0.0 to 1.0)
+  float quality_rating = 2;                                       // Quality rating (0.0 to 1.0)
+  float efficiency_rating = 3;                                    // Efficiency rating (0.0 to 1.0)
+  string feedback = 4;                                            // Specific feedback
+  repeated string issues = 5;                                      // Issues encountered
+  repeated string improvements = 6;                                 // Suggested improvements
+  map<string, float> detailed_ratings = 7;                           // Detailed ratings by aspect
+}
+
+// ToolExecution for tool-specific execution details
+message ToolExecution {
+  string tool_name = 1;                                          // Tool name
+  string tool_version = 2;                                       // Tool version
+  string tool_action = 3;                                        // Tool action performed
+  
+  // Tool inputs
+  map<string, string> inputs = 4;                                // Tool inputs
+  repeated string input_files = 5;                                // Input files used
+  map<string, string> input_parameters = 6;                         // Input parameters
+  
+  // Tool outputs
+  map<string, string> outputs = 7;                               // Tool outputs
+  repeated string output_files = 8;                               // Output files generated
+  repeated string artifacts = 9;                                  // Generated artifacts
+  
+  // Tool performance
+  float execution_time_ms = 10;                                  // Tool execution time
+  float memory_usage_mb = 11;                                    // Memory usage
+  int32 operations_performed = 12;                               // Number of operations performed
+  map<string, float> tool_metrics = 13;                           // Tool-specific metrics
+  
+  // Tool status
+  bool success = 14;                                             // Tool execution success
+  string exit_code = 15;                                         // Tool exit code
+  string error_message = 16;                                     // Error message if failed
+  repeated string warnings = 17;                                   // Tool warnings
+  
+  // Tool context
+  map<string, string> execution_environment = 18;                    // Execution environment
+  repeated string dependencies = 19;                               // Tool dependencies
+  string configuration_used = 20;                                // Configuration used
+}
+
+// RecordExecutionResultRequest for recording results
+message RecordExecutionResultRequest {
+  ExecutionResult result = 1;                                     // Execution result to record
+  bool validate_result = 2;                                      // Validate result before recording
+  bool store_artifacts = 3;                                     // Store generated artifacts
+  bool update_learning = 4;                                       // Update learning models
+  bool notify_stakeholders = 5;                                   // Notify stakeholders
+  
+  // Storage options
+  string storage_location = 6;                                    // Where to store result
+  repeated string artifact_locations = 7;                           // Artifact storage locations
+  map<string, string> storage_metadata = 8;                         // Storage metadata
+  
+  // Learning options
+  bool extract_patterns = 9;                                     // Extract patterns for learning
+  bool update_performance_models = 10;                             // Update performance models
+  bool generate_insights = 11;                                   // Generate insights from result
+  
+  // Context
+  map<string, string> recording_context = 12;                       // Recording context
+  string session_id = 13;                                        // Session identifier
+  string user_id = 14;                                          // User identifier
+}
+
+// RecordExecutionResultResponse
+message RecordExecutionResultResponse {
+  string result_id = 1;                                         // Recorded result ID
+  bool success = 2;                                              // Recording success status
+  string message = 3;                                            // Response message
+  repeated string warnings = 4;                                    // Recording warnings
+  
+  // Storage information
+  repeated string stored_artifacts = 5;                           // Stored artifact locations
+  map<string, string> storage_details = 6;                         // Storage details
+  
+  // Learning information
+  repeated string extracted_patterns = 7;                           // Extracted patterns
+  map<string, float> learning_updates = 8;                         // Learning model updates
+  repeated string generated_insights = 9;                           // Generated insights
+  
+  // Validation
+  bool validation_passed = 10;                                   // Validation results
+  repeated string validation_issues = 11;                           // Validation issues
+  map<string, float> validation_scores = 12;                        // Validation scores
+}
+
+// GetExecutionResultRequest for retrieving results
+message GetExecutionResultRequest {
+  string result_id = 1;                                         // Result ID to retrieve
+  bool include_details = 2;                                       // Include full details
+  bool include_artifacts = 3;                                     // Include artifact information
+  bool include_feedback = 4;                                     // Include feedback information
+  bool include_performance_metrics = 5;                             // Include performance metrics
+}
+
+// GetExecutionResultResponse
+message GetExecutionResultResponse {
+  ExecutionResult result = 1;                                     // Retrieved result
+  repeated SubTaskResult subtask_results = 2;                       // Subtask results
+  repeated ToolExecution tool_executions = 3;                       // Tool execution details
+  bool success = 4;                                              // Retrieval success status
+  string message = 5;                                            // Response message
+  
+  // Additional information
+  repeated string artifact_locations = 6;                           // Artifact locations
+  map<string, string> additional_data = 7;                         // Additional data
+}
+
+// ListExecutionResultsRequest for listing results
+message ListExecutionResultsRequest {
+  // Filtering criteria
+  optional ExecutionType type_filter = 1;                         // Filter by execution type
+  optional ExecutionStatus status_filter = 2;                      // Filter by status
+  optional string plan_id_filter = 3;                              // Filter by plan ID
+  optional string source_service_filter = 4;                       // Filter by source service
+  optional string session_id_filter = 5;                            // Filter by session ID
+  optional string user_id_filter = 6;                              // Filter by user ID
+  
+  // Temporal filtering
+  optional google.protobuf.Timestamp created_after = 7;              // Created after this time
+  optional google.protobuf.Timestamp created_before = 8;             // Created before this time
+  optional google.protobuf.Timestamp completed_after = 9;             // Completed after this time
+  optional google.protobuf.Timestamp completed_before = 10;            // Completed before this time
+  
+  // Quality filtering
+  optional bool successful_only = 11;                              // Only successful executions
+  optional float min_quality_score = 12;                           // Minimum quality score
+  optional float max_execution_time = 13;                          // Maximum execution time
+  
+  // Search
+  optional string text_search = 14;                               // Text search in results
+  repeated string tag_filter = 15;                                 // Filter by tags
+  
+  // Pagination
+  optional int32 limit = 16;                                     // Maximum results
+  optional int32 offset = 17;                                    // Offset for pagination
+  optional string sort_by = 18;                                   // Sort field
+  optional bool sort_descending = 19;                              // Sort direction
+}
+
+// ListExecutionResultsResponse
+message ListExecutionResultsResponse {
+  repeated ExecutionResult results = 1;                            // Matching results
+  int32 total_count = 2;                                        // Total matching results
+  bool success = 3;                                             // List success status
+  string message = 4;                                           // Response message
+  
+  // Pagination info
+  int32 returned_count = 5;                                     // Number returned
+  int32 next_offset = 6;                                        // Next offset for pagination
+  bool has_more = 7;                                            // More results available
+  
+  // Aggregates
+  map<string, int32> status_counts = 8;                           // Count by status
+  map<string, int32> type_counts = 9;                             // Count by type
+  map<string, float> quality_distribution = 10;                       // Quality distribution
+}
+
+// UpdateExecutionResultRequest for modifying results
+message UpdateExecutionResultRequest {
+  string result_id = 1;                                         // Result ID to update
+  
+  // Fields to update (only provided fields will be updated)
+  optional ExecutionStatus status = 2;                             // Update status
+  optional bool success = 3;                                       // Update success flag
+  optional string result_message = 4;                               // Update result message
+  map<string, string> results = 5;                         // Update results
+  optional float quality_score = 6;                                // Update quality score
+  optional ExecutionFeedback feedback = 7;                           // Update feedback
+  repeated string improvement_suggestions = 8;                       // Update improvement suggestions
+  map<string, string> metadata = 9;                             // Update metadata
+  
+  // Update options
+  bool update_timestamp = 10;                                     // Update modification timestamp
+  bool validate_updates = 11;                                     // Validate updates
+  bool notify_changes = 12;                                       // Notify of changes
+}
+
+// UpdateExecutionResultResponse
+message UpdateExecutionResultResponse {
+  ExecutionResult updated_result = 1;                              // Updated result
+  bool success = 2;                                              // Update success status
+  string message = 3;                                            // Response message
+  repeated string warnings = 4;                                    // Update warnings
+  map<string, float> updated_metrics = 5;                         // Updated metrics
+}
+
+// DeleteExecutionResultRequest for removing results
+message DeleteExecutionResultRequest {
+  string result_id = 1;                                         // Result ID to delete
+  bool soft_delete = 2;                                         // Soft delete vs. permanent
+  bool delete_artifacts = 3;                                     // Delete associated artifacts
+  string reason = 4;                                            // Deletion reason
+  bool cascade_delete = 5;                                       // Delete related results
+}
+
+// DeleteExecutionResultResponse
+message DeleteExecutionResultResponse {
+  bool success = 1;                                              // Delete success status
+  string message = 2;                                            // Response message
+  repeated string deleted_result_ids = 3;                           // All deleted result IDs
+  repeated string deleted_artifact_locations = 4;                   // Deleted artifact locations
+  int32 deleted_count = 5;                                       // Total deleted count
+}
+
+// GetExecutionStatisticsRequest for analytics
+message GetExecutionStatisticsRequest {
+  // Filtering criteria
+  optional ExecutionType type_filter = 1;                         // Filter by execution type
+  optional string source_service_filter = 2;                       // Filter by source service
+  optional google.protobuf.Timestamp start_time = 3;                // Start time for statistics
+  optional google.protobuf.Timestamp end_time = 4;                  // End time for statistics
+  
+  // Statistics to include
+  bool include_performance_metrics = 5;                            // Include performance metrics
+  bool include_success_rates = 6;                                // Include success rates
+  bool include_quality_analysis = 7;                               // Include quality analysis
+  bool include_resource_usage = 8;                                // Include resource usage
+  bool include_temporal_trends = 9;                              // Include temporal trends
+  bool include_tool_analysis = 10;                                // Include tool usage analysis
+}
+
+// GetExecutionStatisticsResponse
+message GetExecutionStatisticsResponse {
+  ExecutionStatistics statistics = 1;                              // Execution statistics
+  bool success = 2;                                             // Request success status
+  string message = 3;                                            // Response message
+}
+
+// ExecutionStatistics for analytics and monitoring
+message ExecutionStatistics {
+  // Count statistics
+  int32 total_executions = 1;                                   // Total executions
+  map<string, int32> executions_by_type = 2;                     // Executions by type
+  map<string, int32> executions_by_status = 3;                    // Executions by status
+  map<string, int32> executions_by_service = 4;                    // Executions by service
+  
+  // Success and failure rates
+  float overall_success_rate = 5;                                 // Overall success rate
+  map<string, float> success_rate_by_type = 6;                   // Success rate by type
+  map<string, float> success_rate_by_service = 7;                 // Success rate by service
+  
+  // Performance metrics
+  float average_execution_time_ms = 8;                            // Average execution time
+  float median_execution_time_ms = 9;                             // Median execution time
+  float p95_execution_time_ms = 10;                               // 95th percentile execution time
+  float p99_execution_time_ms = 11;                               // 99th percentile execution time
+  
+  // Quality analysis
+  float average_quality_score = 12;                               // Average quality score
+  float median_quality_score = 13;                                // Median quality score
+  map<string, int32> quality_distribution = 14;                       // Quality distribution
+  int32 high_quality_executions = 15;                             // High quality executions (>0.8)
+  
+  // Resource usage
+  map<string, float> total_resource_usage = 16;                     // Total resource usage by type
+  float average_memory_usage_mb = 17;                             // Average memory usage
+  float peak_memory_usage_mb = 18;                                // Peak memory usage
+  float total_cost = 19;                                         // Total execution cost
+  
+  // Tool analysis
+  map<string, int32> tool_usage_counts = 20;                       // Tool usage counts
+  map<string, float> tool_success_rates = 21;                       // Tool success rates
+  map<string, float> average_tool_execution_times = 22;               // Average tool execution times
+  repeated string most_used_tools = 23;                             // Most used tools
+  
+  // Temporal trends
+  map<string, int32> executions_over_time = 24;                    // Executions over time
+  map<string, float> success_rate_over_time = 25;                  // Success rate over time
+  map<string, float> execution_time_over_time = 26;                // Execution time over time
+  map<string, float> quality_score_over_time = 27;                  // Quality score over time
+  
+  // Error analysis
+  map<string, int32> error_counts = 28;                          // Error counts by type
+  map<string, float> error_rates = 29;                            // Error rates by type
+  repeated string common_errors = 30;                              // Most common errors
+  repeated string failure_patterns = 31;                            // Common failure patterns
+  
+  // Feedback analysis
+  float average_user_satisfaction = 32;                           // Average user satisfaction
+  map<string, int32> feedback_categories = 33;                       // Feedback categories
+  repeated string common_issues = 34;                              // Most common issues
+  repeated string improvement_suggestions = 35;                       // Common improvement suggestions
+}

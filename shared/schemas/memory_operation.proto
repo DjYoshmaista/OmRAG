@@ -1,0 +1,356 @@
+syntax = "proto3";
+
+package omega_rag.memory;
+
+import "google/protobuf/timestamp.proto";
+import "common.proto";
+
+// MemoryOperation represents any memory management action
+// performed by the Memory Manager service or other components
+message MemoryOperation {
+  string id = 1;                                          // Unique operation identifier
+  google.protobuf.Timestamp created_at = 2;                  // Operation creation time
+  google.protobuf.Timestamp executed_at = 3;                  // When operation was executed
+  google.protobuf.Timestamp completed_at = 4;                 // When operation completed
+  
+  // Operation classification
+  OperationType type = 5;                                   // Type of memory operation
+  OperationStatus status = 6;                                 // Current operation status
+  string source_service = 7;                                 // Service that initiated operation
+  
+  // Operation details
+  string description = 8;                                    // Human-readable description
+  map<string, string> parameters = 9;                         // Operation parameters
+  repeated string target_ids = 10;                             // Target memory item IDs
+  
+  // Operation context
+  string session_id = 11;                                    // Session identifier
+  string user_id = 12;                                       // User identifier (if applicable)
+  string request_id = 13;                                    // Original request ID
+  
+  // Results and outcomes
+  bool success = 14;                                         // Operation success status
+  string result_message = 15;                                 // Result description
+  map<string, string> results = 16;                           // Operation results
+  repeated string warnings = 17;                               // Operation warnings
+  
+  // Performance metrics
+  float execution_time_ms = 18;                               // Execution time in milliseconds
+  int32 memory_impacted = 19;                                // Number of memory items impacted
+  map<string, float> performance_metrics = 20;                  // Additional performance data
+  
+  // Error information
+  string error_code = 21;                                    // Error code if failed
+  string error_message = 22;                                  // Error message if failed
+  string error_details = 23;                                  // Detailed error information
+  repeated string error_stack = 24;                            // Error stack trace
+  
+  // Retry and recovery
+  int32 retry_count = 25;                                    // Number of retries attempted
+  int32 max_retries = 26;                                    // Maximum allowed retries
+  google.protobuf.Timestamp next_retry_at = 27;                 // Next retry time
+  
+  // Metadata
+  map<string, string> metadata = 28;                          // Additional metadata
+  int32 priority = 29;                                       // Operation priority (1-10)
+  repeated string tags = 30;                                   // Operation tags
+  
+  // Dependencies
+  repeated string depends_on = 31;                             // Operations this depends on
+  repeated string blocks = 32;                                 // Operations this blocks
+}
+
+// OperationType enum for different memory operations
+enum OperationType {
+  OPERATION_TYPE_UNSPECIFIED = 0;
+  
+  // Retrieval operations
+  OPERATION_TYPE_RETRIEVE_EPISODES = 1;                      // Retrieve episodes from episodic memory
+  OPERATION_TYPE_RETRIEVE_PRINCIPLES = 2;                     // Retrieve principles from semantic memory
+  OPERATION_TYPE_RETRIEVE_WORKING_STATE = 3;                   // Retrieve working memory state
+  
+  // Storage operations
+  OPERATION_TYPE_STORE_EPISODE = 4;                             // Store episode in episodic memory
+  OPERATION_TYPE_STORE_PRINCIPLE = 5;                           // Store principle in semantic memory
+  OPERATION_TYPE_UPDATE_WORKING_STATE = 6;                       // Update working memory state
+  
+  // Consolidation operations
+  OPERATION_TYPE_CONSOLIDATE_EPISODES = 7;                     // Consolidate episodes into principles
+  OPERATION_TYPE_CLUSTER_EPISODES = 8;                          // Cluster similar episodes
+  OPERATION_TYPE_SYNTHESIZE_PRINCIPLE = 9;                     // Synthesize principle from episodes
+  
+  // Cache operations
+  OPERATION_TYPE_CACHE_PUT = 10;                                // Put item in cache
+  OPERATION_TYPE_CACHE_GET = 11;                                // Get item from cache
+  OPERATION_TYPE_CACHE_INVALIDATE = 12;                          // Invalidate cache entries
+  OPERATION_TYPE_CACHE_WARM = 13;                               // Warm cache with predicted data
+  
+  // Index operations
+  OPERATION_TYPE_INDEX_CREATE = 14;                              // Create search index
+  OPERATION_TYPE_INDEX_UPDATE = 15;                              // Update search index
+  OPERATION_TYPE_INDEX_REBUILD = 16;                             // Rebuild search index
+  
+  // Maintenance operations
+  OPERATION_TYPE_CLEANUP_EXPIRED = 17;                          // Clean up expired data
+  OPERATION_TYPE_COMPACT_STORAGE = 18;                          // Compact storage
+  OPERATION_TYPE_BACKUP_DATA = 19;                              // Backup memory data
+  OPERATION_TYPE_RESTORE_DATA = 20;                              // Restore memory data
+  
+  // RL operations
+  OPERATION_TYPE_UPDATE_POLICY = 21;                             // Update RL policy
+  OPERATION_TYPE_COLLECT_REWARD = 22;                           // Collect reward signal
+  OPERATION_TYPE_TRAIN_MODEL = 23;                               // Train RL model
+  OPERATION_TYPE_EVALUATE_POLICY = 24;                          // Evaluate policy performance
+}
+
+// OperationStatus enum for operation lifecycle
+enum OperationStatus {
+  OPERATION_STATUS_UNSPECIFIED = 0;
+  OPERATION_STATUS_PENDING = 1;                                 // Operation pending execution
+  OPERATION_STATUS_RUNNING = 2;                                 // Operation currently running
+  OPERATION_STATUS_COMPLETED = 3;                                // Operation completed successfully
+  OPERATION_STATUS_FAILED = 4;                                   // Operation failed
+  OPERATION_STATUS_CANCELLED = 5;                                 // Operation was cancelled
+  OPERATION_STATUS_RETRYING = 6;                                 // Operation is being retried
+  OPERATION_STATUS_BLOCKED = 7;                                  // Operation blocked by dependencies
+}
+
+// ExecuteMemoryOperationRequest for executing operations
+message ExecuteMemoryOperationRequest {
+  OperationType type = 1;                                      // Operation type
+  string description = 2;                                       // Operation description
+  map<string, string> parameters = 3;                            // Operation parameters
+  repeated string target_ids = 4;                                // Target memory item IDs
+  
+  // Execution options
+  bool async_execution = 5;                                     // Execute asynchronously
+  int32 priority = 6;                                          // Operation priority
+  google.protobuf.Timestamp schedule_at = 7;                       // Schedule for later execution
+  int32 timeout_seconds = 8;                                    // Operation timeout
+  
+  // Context
+  string session_id = 9;                                        // Session identifier
+  string user_id = 10;                                          // User identifier
+  string request_id = 11;                                       // Request identifier
+  
+  // Dependencies
+  repeated string depends_on = 12;                                // Operations this depends on
+  bool wait_for_dependencies = 13;                               // Wait for dependencies
+  
+  // Retry configuration
+  int32 max_retries = 14;                                      // Maximum retries
+  float retry_delay_seconds = 15;                                // Delay between retries
+  bool exponential_backoff = 16;                                // Use exponential backoff
+}
+
+// ExecuteMemoryOperationResponse
+message ExecuteMemoryOperationResponse {
+  string operation_id = 1;                                      // Operation identifier
+  bool success = 2;                                            // Execution success status
+  string message = 3;                                          // Response message
+  
+  // Operation details
+  OperationStatus status = 4;                                    // Operation status
+  map<string, string> results = 5;                              // Operation results
+  repeated string warnings = 6;                                  // Operation warnings
+  
+  // Performance
+  float execution_time_ms = 7;                                  // Execution time
+  map<string, float> performance_metrics = 8;                     // Performance metrics
+  
+  // Error information
+  string error_code = 9;                                        // Error code if failed
+  string error_message = 10;                                     // Error message if failed
+  
+  // Scheduling
+  google.protobuf.Timestamp scheduled_for = 11;                   // When scheduled for
+  google.protobuf.Timestamp estimated_completion = 12;             // Estimated completion time
+}
+
+// GetMemoryOperationRequest for retrieving operation details
+message GetMemoryOperationRequest {
+  string operation_id = 1;                                      // Operation ID to retrieve
+  bool include_details = 2;                                      // Include full details
+  bool include_dependencies = 3;                                  // Include dependency information
+  bool include_performance_metrics = 4;                            // Include performance metrics
+}
+
+// GetMemoryOperationResponse
+message GetMemoryOperationResponse {
+  MemoryOperation operation = 1;                                 // Retrieved operation
+  repeated MemoryOperation dependencies = 2;                       // Dependency operations
+  repeated MemoryOperation blocked_operations = 3;                  // Operations blocked by this
+  bool success = 4;                                            // Retrieval success status
+  string message = 5;                                          // Response message
+}
+
+// ListMemoryOperationsRequest for listing operations
+message ListMemoryOperationsRequest {
+  // Filtering criteria
+  optional OperationType type_filter = 1;                         // Filter by operation type
+  optional OperationStatus status_filter = 2;                      // Filter by status
+  optional string source_service_filter = 3;                       // Filter by source service
+  optional string session_id_filter = 4;                          // Filter by session ID
+  optional string user_id_filter = 5;                             // Filter by user ID
+  
+  // Temporal filtering
+  optional google.protobuf.Timestamp created_after = 6;              // Created after this time
+  optional google.protobuf.Timestamp created_before = 7;             // Created before this time
+  optional google.protobuf.Timestamp executed_after = 8;             // Executed after this time
+  optional google.protobuf.Timestamp executed_before = 9;            // Executed before this time
+  
+  // Result filtering
+  optional bool success_only = 10;                                // Only successful operations
+  optional bool failed_only = 11;                                  // Only failed operations
+  optional int32 min_priority = 12;                                // Minimum priority
+  optional int32 max_priority = 13;                                // Maximum priority
+  
+  // Search
+  optional string text_search = 14;                               // Text search in description
+  
+  // Pagination
+  optional int32 limit = 15;                                     // Maximum results
+  optional int32 offset = 16;                                    // Offset for pagination
+  optional string sort_by = 17;                                   // Sort field
+  optional bool sort_descending = 18;                              // Sort direction
+}
+
+// ListMemoryOperationsResponse
+message ListMemoryOperationsResponse {
+  repeated MemoryOperation operations = 1;                        // Matching operations
+  int32 total_count = 2;                                        // Total matching operations
+  bool success = 3;                                             // List success status
+  string message = 4;                                           // Response message
+  
+  // Pagination info
+  int32 returned_count = 5;                                     // Number returned
+  int32 next_offset = 6;                                        // Next offset for pagination
+  bool has_more = 7;                                            // More results available
+}
+
+// CancelMemoryOperationRequest for cancelling operations
+message CancelMemoryOperationRequest {
+  string operation_id = 1;                                      // Operation ID to cancel
+  string reason = 2;                                            // Cancellation reason
+  bool force_cancel = 3;                                        // Force cancellation even if running
+  bool cascade_cancel = 4;                                      // Cancel dependent operations
+}
+
+// CancelMemoryOperationResponse
+message CancelMemoryOperationResponse {
+  bool success = 1;                                            // Cancellation success status
+  string message = 2;                                          // Response message
+  repeated string cancelled_operations = 3;                       // All cancelled operation IDs
+  int32 cancelled_count = 4;                                    // Total cancelled operations
+}
+
+// RetryMemoryOperationRequest for retrying failed operations
+message RetryMemoryOperationRequest {
+  string operation_id = 1;                                      // Operation ID to retry
+  bool reset_retry_count = 2;                                   // Reset retry counter
+  map<string, string> override_parameters = 3;                    // Override operation parameters
+  int32 new_max_retries = 4;                                   // New maximum retries
+  float new_retry_delay = 5;                                    // New retry delay
+}
+
+// RetryMemoryOperationResponse
+message RetryMemoryOperationResponse {
+  string new_operation_id = 1;                                  // New operation ID
+  bool success = 2;                                            // Retry success status
+  string message = 3;                                          // Response message
+  google.protobuf.Timestamp scheduled_for = 4;                     // When scheduled for
+}
+
+// BatchExecuteMemoryOperationsRequest for bulk operations
+message BatchExecuteMemoryOperationsRequest {
+  repeated ExecuteMemoryOperationRequest operations = 1;            // Operations to execute
+  bool execute_in_parallel = 2;                                  // Execute operations in parallel
+  bool fail_fast = 3;                                          // Stop on first failure
+  int32 max_concurrent = 4;                                     // Maximum concurrent operations
+  int32 batch_timeout_seconds = 5;                               // Batch timeout
+}
+
+// BatchExecuteMemoryOperationsResponse
+message BatchExecuteMemoryOperationsResponse {
+  repeated BatchOperationResult results = 1;                      // Individual operation results
+  int32 success_count = 2;                                      // Number of successful operations
+  int32 failure_count = 3;                                      // Number of failed operations
+  float total_execution_time_ms = 4;                              // Total execution time
+  bool success = 5;                                             // Overall batch success
+  string message = 6;                                           // Response message
+}
+
+// BatchOperationResult for individual batch operations
+message BatchOperationResult {
+  string operation_id = 1;                                      // Operation ID
+  bool success = 2;                                            // Individual success status
+  string message = 3;                                          // Individual message
+  map<string, string> results = 4;                              // Individual results
+  float execution_time_ms = 5;                                  // Individual execution time
+}
+
+// GetMemoryOperationStatisticsRequest for analytics
+message GetMemoryOperationStatisticsRequest {
+  // Filtering criteria
+  optional OperationType type_filter = 1;                         // Filter by operation type
+  optional string source_service_filter = 2;                       // Filter by source service
+  optional google.protobuf.Timestamp start_time = 3;                // Start time for statistics
+  optional google.protobuf.Timestamp end_time = 4;                  // End time for statistics
+  
+  // Statistics to include
+  bool include_performance_metrics = 5;                            // Include performance metrics
+  bool include_success_rates = 6;                                // Include success rates
+  bool include_temporal_trends = 7;                              // Include temporal trends
+  bool include_error_analysis = 8;                                // Include error analysis
+}
+
+// GetMemoryOperationStatisticsResponse
+message GetMemoryOperationStatisticsResponse {
+  MemoryOperationStatistics statistics = 1;                        // Operation statistics
+  bool success = 2;                                             // Request success status
+  string message = 3;                                           // Response message
+}
+
+// MemoryOperationStatistics for analytics and monitoring
+message MemoryOperationStatistics {
+  // Count statistics
+  int32 total_operations = 1;                                   // Total operations
+  map<string, int32> operations_by_type = 2;                     // Operations by type
+  map<string, int32> operations_by_status = 3;                    // Operations by status
+  map<string, int32> operations_by_service = 4;                    // Operations by service
+  
+  // Success and failure rates
+  float overall_success_rate = 5;                                 // Overall success rate
+  map<string, float> success_rate_by_type = 6;                   // Success rate by type
+  map<string, float> success_rate_by_service = 7;                 // Success rate by service
+  
+  // Performance metrics
+  float average_execution_time_ms = 8;                            // Average execution time
+  float median_execution_time_ms = 9;                             // Median execution time
+  float p95_execution_time_ms = 10;                               // 95th percentile execution time
+  float p99_execution_time_ms = 11;                               // 99th percentile execution time
+  
+  // Error analysis
+  map<string, int32> error_counts = 12;                          // Error counts by type
+  map<string, float> error_rates = 13;                            // Error rates by type
+  repeated string common_errors = 14;                              // Most common errors
+  
+  // Temporal trends
+  map<string, int32> operations_over_time = 15;                    // Operations over time
+  map<string, float> success_rate_over_time = 16;                  // Success rate over time
+  map<string, float> execution_time_over_time = 17;                // Execution time over time
+  
+  // Retry statistics
+  int32 total_retries = 18;                                     // Total retry attempts
+  float average_retries_per_operation = 19;                         // Average retries per operation
+  map<string, float> retry_rate_by_type = 20;                      // Retry rate by type
+  
+  // Priority analysis
+  map<string, int32> operations_by_priority = 21;                  // Operations by priority
+  float average_priority = 22;                                    // Average operation priority
+  
+  // Dependency analysis
+  int32 operations_with_dependencies = 23;                          // Operations with dependencies
+  float average_dependencies_per_operation = 24;                      // Average dependencies
+  int32 dependency_conflicts = 25;                                // Dependency conflicts
+}

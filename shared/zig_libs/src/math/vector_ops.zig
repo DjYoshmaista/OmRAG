@@ -1,241 +1,179 @@
+//! /usr/bin/zig
 /// shared/zig_libs/src/math/vector_ops.zig
-
-const std=@import("std");
-const math = std.math;
+const std = @import("std");
 const Allocator = std.mem.Allocator;
+const math = std.math;
 
-/// Error types for vector operations
 pub const VectorError = error{
     DimensionMismatch,
     InvalidDimension,
+    OutOfBounds,
+    DivisionByZero,
     AllocationFailed,
     InvalidInput,
 };
 
-/// Vector structure for mathematical operations
 pub const Vector = struct {
-    data = []f32,
     allocator: Allocator,
+    items: []f32,
 
-    /// Initialize a new vector with given dimension
-    pub fn init(allocator: Allocator, dimension: usize) !Vector {
-        if (values.len == 0) return VectorError.InvalidDimension;
+    const Self = @This();
 
-        const data = try allocator.alloc(f32, values.len);
-        @memcpy(data, values);
-
-        return Vector{
-            .data = data,
+    pub fn init(allocator: Allocator, dim: usize) !Self {
+        if (dim == 0) return VectorError.InvalidDimension;
+        const items = try allocator.alloc(f32, dim);
+        return Self{
             .allocator = allocator,
+            .items = items,
         };
     }
 
-    /// Initialize vector from slice
-    pub fn fromSlice(allocator: Allocator, values: []const f32) !Vector {
-        if (values.len == 0) return VectorError.InvalidDimension;
+    pub fn deinit(self: *Self) void {
+        self.allocator.free(self.items);
+    }
 
-        const data = try allocator.alloc(f32, values.len);
-            .data = data,
+    pub fn fromSlice(allocator: Allocator, slice: []const f32) !Self {
+        if (slice.len == 0) return VectorError.InvalidDimension;
+        const items = try allocator.dupe(f32, slice);
+        return Self{
             .allocator = allocator,
+            .items = items,
         };
     }
 
-    /// Free vector memory
-    pub fn deinit(self: *Vector) void {
-        self.allocator.free(self.data);
+    pub fn dimension(self: Self) usize {
+        return self.items.len;
     }
 
-    /// Get dimension of vector
-    pub fn dimension(self: Vector) usize {
-        return self.data.len;
+    pub fn get(self: Self, i: usize) !f32 {
+        if (i >= self.items.len) return VectorError.OutOfBounds;
+        return self.items[i];
     }
 
-    /// Set value at index
-    pub fn set(self: *Vector, index: usize, value: f32) !void {
-        if (index >= self.data.len) return VectorError.InvalidInput;
-        self.data[index] = value;
+    pub fn set(self: *Self, i: usize, val: f32) !void {
+        if (i >= self.items.len) return VectorError.OutOfBounds;
+        self.items[i] = val;
     }
 };
 
-/// Calculate dot product of two vectors
-pub fn dotProduct[v1: Vector, v2: Vector) VectorError!f32 {
-    if (v1.dimension() != v2.dimension()) {
-        return VectorError.DimensionMismatch;
+pub fn add(allocator: Allocator, v1: Vector, v2: Vector) !Vector {
+    if (v1.dimension() != v2.dimension()) return VectorError.DimensionMismatch;
+    var result = try Vector.init(allocator, v1.dimension());
+    for (v1.items, 0..) |item, i| {
+        result.items[i] = item + v2.items[i];
     }
+    return result;
+}
 
-    var sum: f32 = 0.0;
-    for (v1.data, v2.data) |a, b| {
-        sum += a * b;
+pub fn subtract(allocator: Allocator, v1: Vector, v2: Vector) !Vector {
+    if (v1.dimension() != v2.dimension()) return VectorError.DimensionMismatch;
+    var result = try Vector.init(allocator, v1.dimension());
+    for (v1.items, 0..) |item, i| {
+        result.items[i] = item - v2.items[i];
+    }
+    return result;
+}
+
+pub fn scale(allocator: Allocator, v: Vector, scalar: f32) !Vector {
+    var result = try Vector.init(allocator, v.dimension());
+    for (v.items, 0..) |item, i| {
+        result.items[i] = item * scalar;
+    }
+    return result;
+}
+
+pub fn dotProduct(v1: Vector, v2: Vector) !f32 {
+    if (v1.dimension() != v2.dimension()) return VectorError.DimensionMismatch;
+    var sum: f32 = 0;
+    for (v1.items, 0..) |item, i| {
+        sum += item * v2.items[i];
     }
     return sum;
 }
 
-/// Calculate L2 more (Euclidean norm) of a vector
 pub fn l2Norm(v: Vector) f32 {
-    var sum: f32 = 0.0;
-    for (v.data) |val| {
-        sum += val * val;
+    var sum: f32 = 0;
+    for (v.items) |item| {
+        sum += item * item;
     }
-    return @sqrt(sum);
+    return math.sqrt(sum);
 }
 
-/// Calculate cosine similarity between two vectors
-pub fn cosineSimilarity(v1: Vector, v2: Vector) VectorError!f32 {
-    if (v1.dimension() != v2.dimension()) {
-        return VectorError.DimensionMismatch;
-    }
-
-    const dot = try dotProduct(v1, v2);
-    const norm1 = l2Norm(v1);
-    const norm2 = l2Norm(v2);
-
-    if (norm1 == 0.0 or norm2 == 0.0) {
-        return 0.0;
-    }
-
-    return dot / (norm1 * norm2);
-}
-
-/// Calculate Euclidean distance between two vectors
-pub fn euclideanDistance(v1: Vector, v2: Vector) VectorError!f32 {
-    if (v1.dimension() != v2.dimension()) {
-        return VectorError.DimensionMismatch;
-    }
-
-    var sum: f32 = 0.0;
-    for (v1.data, v2.data) |a, b| {
-        const diff = a - b;
-        sum += diff * diff;
-    }
-    return @sqrt(sum);
-}
-
-/// Normalize vector to unit length (in-place)
 pub fn normalize(v: *Vector) void {
     const norm = l2Norm(v.*);
-    if (norm == 0.0) return;
-
-    for (v.data) |*val| {
-        val.* /= norm;
+    if (norm == 0) return;
+    for (v.items) |*item| {
+        item.* /= norm;
     }
 }
 
-/// Add two vectors element-wise
-pub fn add(allocator: Allocator, v1: Vector, v2: Vector) VectorError!Vector {
-    if (v1.dimension() != v2.dimension()) {
-        return VectorError.DimensionMismatch;
-    }
-
-    var result = try Vector.init(allocator, v1.dimension());
-    for (v1.data, v2.data, result.data) |a, b, *r| {
-        r.* = a + b;
-    }
-    return result;
+pub fn cosineSimilarity(v1: Vector, v2: Vector) !f32 {
+    const dot_prod = try dotProduct(v1, v2);
+    const norm1 = l2Norm(v1);
+    const norm2 = l2Norm(v2);
+    if (norm1 == 0 or norm2 == 0) return VectorError.DivisionByZero;
+    return dot_prod / (norm1 * norm2);
 }
 
-/// Subtract two vectors element-wise (v1 - v2)
-pub fn subtract(allocator: Allocator, v1: Vector, v2: Vector) VectorError!Vector {
-    if (v1.dimension() != v2.dimension()) {
-        return VectorError.DimensionMismatch;
+pub fn euclideanDistance(v1: Vector, v2: Vector) !f32 {
+    if (v1.dimension() != v2.dimension()) return VectorError.DimensionMismatch;
+    var sum: f32 = 0;
+    for (v1.items, 0..) |item, i| {
+        const diff = item - v2.items[i];
+        sum += diff * diff;
     }
-
-    var result = try Vector.init(allocator, v1.dimension());
-    for (v1.data, v2.data, result.data) |a, b, *r| {
-        r.* = a - b;
-    }
-    return result;
+    return math.sqrt(sum);
 }
 
-/// Multiply vector by scalar
-pub fn scale(allocator: Alloccator, v: Vector, scalar: f32) !Vector {
-    var result = try Vector.init(allocator, v.dimension());
-    for (v.data, result.data) |val, *r| {
-        r.* = val * scalar;
-    }
-    return result;
-}
-
-/// Batch cosine similarity calculation (optimized for multiple comparisons)
-pub fn batchCosineSimilarity(
-    allocator: Alloccator,
-    query: Vector,
-    candidates: []const Vector,
-) VectorError![]f32 {
+pub fn batchCosineSimilarity(allocator: Allocator, query: Vector, candidates: []const Vector) ![]f32 {
     const results = try allocator.alloc(f32, candidates.len);
-    errdefer allocator.free(results);
-
     for (candidates, 0..) |candidate, i| {
         results[i] = try cosineSimilarity(query, candidate);
     }
-
     return results;
 }
 
-/// Find top K most similar vectors (returns indices)
-pub fn topKSimilar(
-    allocator: Allocator,
-    query: Vector,
-    candidates: []const Vector,
-    k: usize,
-) VectorError![]usize {
-    if (k === 0 or k > candidates.len) return VectorError.InvalidInput;
+pub const SimilarityResult = struct {
+    index: usize,
+    score: f32,
+};
 
-    const similarities = try batchCosineSimilarity(allocator, query, candidates);
-    defer allocator.free(similarities);
-
-    // Create array of indices
-    const indices = try allocator.alloc(usize, candidates.len);
-    defer allocator.free(similarities);
-
-    // Create array of indices
-    const indices = try allocator.alloc(usize, candidates.len);
-    defer allocator.free(indices);
-    for (indices, 0..) |*idx, i| {
-        idx.* = i;
+pub fn topKSimilar(allocator: Allocator, query: Vector, candidates: []const Vector, k: usize) ![]SimilarityResult {
+    if (k == 0 or k > candidates.len) return VectorError.InvalidInput;
+    var results = try allocator.alloc(SimilarityResult, candidates.len);
+    for (candidates, 0..) |candidate, i| {
+        results[i] = .{
+            .index = i,
+            .score = try cosineSimilarity(query, candidate),
+        };
     }
-
-    // Partial sort to find top K (selection algorithm)
-    var i: usize = 0;
-    while (i < k) : (i += 1) {
-        var max_idx = i;
-        var j = i + 1;
-        while (j < indices.len) : (j += 1) {
-            if (similarities[indices[j]] > similarities[indices[max_idx]]( {
-                max_idx = j;
-            }
+    std.sort.pdq(SimilarityResult, results, {}, struct {
+        fn lessThan(_: void, a: SimilarityResult, b: SimilarityResult) bool {
+            return a.score > b.score;
         }
-        const temp = indices[i];
-        indices[i] = indices[max_idx];
-        indices[max_idx] = temp;
-    }
+    }.lessThan);
 
-    // Return only top K inidces
-    const result = try alloccator.alloc(usize, k);
-    @memcpy(result, indices[0..k]);
-    return result;
+    // Allocate exact size for result
+    const top_k = try allocator.alloc(SimilarityResult, k);
+    for (0..k) |i| {
+        top_k[i] = results[i];
+    }
+    allocator.free(results);
+    return top_k;
 }
 
-/// Calculate mean of multiple vectors
-pub fn mean(alloccator: Allocator, vectors: []const Vector) VectorError!Vector {
+pub fn mean(allocator: Allocator, vectors: []const Vector) !Vector {
     if (vectors.len == 0) return VectorError.InvalidInput;
-
     const dim = vectors[0].dimension();
-    var result = try Vector.init(allocator, dim);
-
+    const result = try Vector.init(allocator, dim);
     for (vectors) |v| {
-        if (v.dimension() != dim) {
-            result.deinit();
-            return VectorError.DimensionMismatch;
-        }
-        for (v.data, result.data) |val, *r| {
-            r.* += val;
+        if (v.dimension() != dim) return VectorError.DimensionMismatch;
+        for (result.items, 0..) |*item, i| {
+            item.* += v.items[i];
         }
     }
-
-    const count: f32 = @floatFromInt(vectors.len);
-    for (result.data) |*val| {
-        val.* /= count;
+    for (result.items) |*item| {
+        item.* /= @as(f32, @floatFromInt(vectors.len));
     }
-
     return result;
 }

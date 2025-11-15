@@ -1,0 +1,283 @@
+syntax = "proto3";
+
+package omega_rag.memory;
+
+import "google/protobuf/timestamp.proto";
+import "common.proto";
+
+// Principle message represents abstracted knowledge and patterns
+// extracted from consolidated episodes in semantic memory
+message Principle {
+  string id = 1;                                    // Unique identifier
+  google.protobuf.Timestamp created_at = 2;            // Creation timestamp
+  google.protobuf.Timestamp updated_at = 3;            // Last update timestamp
+  
+  // Core principle content
+  string title = 4;                                   // Principle title/name
+  string description = 5;                               // Detailed principle description
+  string category = 6;                                 // Domain category (e.g., "coding", "reasoning", "planning")
+  string domain = 7;                                    // Specific domain (e.g., "python", "mathematics", "research")
+  
+  // Principle metadata
+  float confidence = 8;                                 // Confidence score (0.0 to 1.0)
+  float quality_score = 9;                              // Quality assessment (0.0 to 1.0)
+  int32 episode_count = 10;                             // Number of episodes used to derive principle
+  float consolidation_strength = 11;                       // How strongly episodes support this principle
+  
+  // Relationships and hierarchy
+  repeated string parent_principle_ids = 12;               // Parent principles this extends
+  repeated string child_principle_ids = 13;                // Child principles derived from this
+  repeated string related_principle_ids = 14;               // Related principles
+  
+  // Application patterns
+  repeated string applicable_contexts = 15;                // Contexts where this principle applies
+  repeated string tags = 16;                              // Searchable tags
+  map<string, string> metadata = 17;                      // Additional metadata
+  
+  // Vector representation for similarity search
+  repeated float embedding = 18;                           // Vector embedding of principle content
+  
+  // Usage statistics
+  int32 retrieval_count = 19;                            // Times retrieved for planning
+  int32 application_count = 20;                           // Times successfully applied
+  float success_rate = 21;                                // Success rate when applied
+  
+  // Versioning and lifecycle
+  int32 version = 22;                                    // Principle version
+  bool is_active = 23;                                   // Whether principle is active
+  bool is_archived = 24;                                 // Whether principle is archived
+  google.protobuf.Timestamp archived_at = 25;               // Archive timestamp
+  
+  // Source tracking
+  repeated string source_episode_ids = 26;                  // Episodes used to create principle
+  string synthesis_method = 27;                            // Method used for synthesis (LLM, clustering, etc.)
+  map<string, float> synthesis_metrics = 28;                // Metrics from synthesis process
+}
+
+// PrincipleFilter for search and retrieval operations
+message PrincipleFilter {
+  // Basic filtering
+  optional bool active_only = 1;                          // Only return active principles
+  optional bool exclude_archived = 2;                       // Exclude archived principles
+  
+  // Category and domain filtering
+  repeated string categories = 3;                          // Filter by categories
+  repeated string domains = 4;                              // Filter by domains
+  repeated string tags = 5;                                // Filter by tags
+  
+  // Quality and confidence filtering
+  optional float min_confidence = 6;                        // Minimum confidence threshold
+  optional float min_quality_score = 7;                     // Minimum quality score threshold
+  optional int32 min_episode_count = 8;                     // Minimum episode count
+  
+  // Usage filtering
+  optional int32 min_retrieval_count = 9;                  // Minimum retrieval count
+  optional float min_success_rate = 10;                     // Minimum success rate
+  
+  // Temporal filtering
+  optional google.protobuf.Timestamp created_after = 11;       // Created after this time
+  optional google.protobuf.Timestamp created_before = 12;      // Created before this time
+  optional google.protobuf.Timestamp updated_after = 13;       // Updated after this time
+  
+  // Relationship filtering
+  repeated string parent_principle_ids = 14;                 // Filter by parent principles
+  repeated string source_episode_ids = 15;                   // Filter by source episodes
+  
+  // Text search
+  optional string text_search = 16;                          // Text search in title/description
+  
+  // Pagination
+  optional int32 limit = 17;                                // Maximum results to return
+  optional int32 offset = 18;                               // Offset for pagination
+}
+
+// StorePrincipleRequest for storing new principles
+message StorePrincipleRequest {
+  Principle principle = 1;                                  // Principle to store
+  bool auto_generate_embedding = 2;                          // Auto-generate embedding from content
+  bool validate_relationships = 3;                           // Validate parent/child relationships
+  bool check_duplicates = 4;                                 // Check for duplicate principles
+}
+
+// StorePrincipleResponse
+message StorePrincipleResponse {
+  string principle_id = 1;                                   // Stored principle ID
+  bool success = 2;                                        // Storage success status
+  string message = 3;                                       // Response message
+  repeated string warnings = 4;                               // Storage warnings
+  
+  // Generated data
+  repeated float generated_embedding = 5;                      // Generated embedding if requested
+  repeated string duplicate_principle_ids = 6;                 // Found duplicates
+  map<string, float> similarity_scores = 7;                  // Similarity to duplicates
+}
+
+// GetPrincipleRequest for retrieving specific principles
+message GetPrincipleRequest {
+  string principle_id = 1;                                   // Principle ID to retrieve
+  bool include_relationships = 2;                            // Include parent/child relationships
+  bool include_metadata = 3;                                 // Include full metadata
+  bool include_usage_stats = 4;                              // Include usage statistics
+}
+
+// GetPrincipleResponse
+message GetPrincipleResponse {
+  Principle principle = 1;                                  // Retrieved principle
+  repeated Principle related_principles = 2;                 // Related principles if requested
+  bool success = 3;                                        // Retrieval success status
+  string message = 4;                                       // Response message
+}
+
+// SearchPrinciplesRequest for similarity and filtered search
+message SearchPrinciplesRequest {
+  // Search criteria
+  oneof search_type {
+    string text_query = 2;                                   // Text-based search
+  }
+  
+  PrincipleFilter filter = 3;                                 // Additional filters
+  
+  // Search parameters
+  int32 limit = 4;                                         // Maximum results (default: 10)
+  float similarity_threshold = 5;                             // Minimum similarity threshold
+  bool include_archived = 6;                                 // Include archived in results
+  bool sort_by_relevance = 7;                                // Sort by relevance vs. date
+}
+
+// SearchPrinciplesResponse
+message SearchPrinciplesResponse {
+  repeated PrincipleSearchResult results = 1;                   // Search results
+  int32 total_results = 2;                                   // Total matching results
+  bool success = 3;                                        // Search success status
+  string message = 4;                                       // Response message
+  
+  // Search metadata
+  float search_time_ms = 5;                                  // Search execution time
+  map<string, float> search_metrics = 6;                      // Additional search metrics
+}
+
+// PrincipleSearchResult for individual search results
+message PrincipleSearchResult {
+  Principle principle = 1;                                  // Matching principle
+  float similarity_score = 2;                                // Similarity to query
+  float relevance_score = 3;                                  // Overall relevance score
+  repeated string matched_fields = 4;                          // Fields that matched
+  map<string, float> field_scores = 5;                        // Per-field match scores
+}
+
+// UpdatePrincipleRequest for modifying existing principles
+message UpdatePrincipleRequest {
+  string principle_id = 1;                                   // Principle ID to update
+  
+  // Fields to update (only provided fields will be updated)
+  optional string title = 2;
+  optional string description = 3;
+  optional string category = 4;
+  optional string domain = 5;
+  optional float confidence = 6;
+  optional float quality_score = 7;
+  repeated string tags = 8;
+  map<string, string> metadata = 9;
+  bool is_active = 10;
+  
+  // Update options
+  bool update_embedding = 11;                                 // Regenerate embedding
+  bool update_timestamp = 12;                                 // Update modified timestamp
+  bool validate_relationships = 13;                           // Validate relationships
+}
+
+// UpdatePrincipleResponse
+message UpdatePrincipleResponse {
+  Principle updated_principle = 1;                            // Updated principle
+  bool success = 2;                                        // Update success status
+  string message = 3;                                       // Response message
+  repeated string warnings = 4;                               // Update warnings
+}
+
+// DeletePrincipleRequest for removing principles
+message DeletePrincipleRequest {
+  string principle_id = 1;                                   // Principle ID to delete
+  bool soft_delete = 2;                                     // Soft delete vs. permanent
+  bool cascade_delete = 3;                                   // Delete child principles
+  string reason = 4;                                        // Deletion reason
+}
+
+// DeletePrincipleResponse
+message DeletePrincipleResponse {
+  bool success = 1;                                        // Delete success status
+  string message = 2;                                       // Response message
+  repeated string deleted_principle_ids = 3;                   // All deleted principle IDs
+  int32 deleted_count = 4;                                   // Total count deleted
+}
+
+// BatchStorePrinciplesRequest for bulk operations
+message BatchStorePrinciplesRequest {
+  repeated Principle principles = 1;                            // Principles to store
+  bool auto_generate_embeddings = 2;                          // Auto-generate embeddings
+  bool check_duplicates = 3;                                 // Check for duplicates
+  bool validate_relationships = 4;                           // Validate relationships
+  int32 batch_size = 5;                                     // Batch processing size
+}
+
+// BatchStorePrinciplesResponse
+message BatchStorePrinciplesResponse {
+  repeated BatchStoreResult results = 1;                      // Individual results
+  int32 success_count = 2;                                   // Number of successful stores
+  int32 failure_count = 3;                                   // Number of failed stores
+  float total_time_ms = 4;                                   // Total execution time
+  bool success = 5;                                        // Overall batch success
+  string message = 6;                                       // Response message
+}
+
+// BatchStoreResult for individual batch operations
+message BatchStoreResult {
+  string principle_id = 1;                                   // Principle ID
+  bool success = 2;                                        // Individual success status
+  string message = 3;                                       // Individual message
+  repeated string warnings = 4;                               // Individual warnings
+}
+
+// GetPrincipleStatisticsRequest for analytics
+message GetPrincipleStatisticsRequest {
+  PrincipleFilter filter = 1;                                 // Filter for statistics
+  bool include_usage_stats = 2;                              // Include usage statistics
+  bool include_quality_metrics = 3;                           // Include quality metrics
+  bool include_temporal_data = 4;                             // Include temporal trends
+}
+
+// GetPrincipleStatisticsResponse
+message GetPrincipleStatisticsResponse {
+  PrincipleStatistics statistics = 1;                          // Principle statistics
+  bool success = 2;                                        // Request success status
+  string message = 3;                                       // Response message
+}
+
+// PrincipleStatistics for analytics and monitoring
+message PrincipleStatistics {
+  // Count statistics
+  int32 total_principles = 1;                               // Total principles
+  int32 active_principles = 2;                               // Active principles
+  int32 archived_principles = 3;                              // Archived principles
+  
+  // Category breakdown
+  map<string, int32> category_counts = 4;                     // Principles by category
+  map<string, int32> domain_counts = 5;                        // Principles by domain
+  
+  // Quality metrics
+  float average_confidence = 6;                               // Average confidence
+  float average_quality_score = 7;                             // Average quality score
+  int32 high_quality_count = 8;                                // High quality principles (>0.8)
+  
+  // Usage statistics
+  int32 total_retrievals = 9;                                // Total retrievals
+  int32 total_applications = 10;                               // Total applications
+  float average_success_rate = 11;                             // Average success rate
+  
+  // Temporal data
+  map<string, int32> creation_timeline = 12;                   // Principles created over time
+  map<string, int32> usage_timeline = 13;                      // Usage over time
+  
+  // Relationship statistics
+  int32 total_relationships = 14;                             // Total principle relationships
+  float average_relationships_per_principle = 15;               // Avg relationships per principle
+}

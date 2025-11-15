@@ -40,7 +40,7 @@ python -m grpc_tools.protoc \
     --python_out=python \
     --pyi_out=python \
     --grpc_python_out=python \
-    episode.proto
+    episode.proto principle.proto memory_operation.proto retrieval_request.proto plan.proto execution_result.proto cache_entry.proto common.proto
 
 if [ $? -eq 0 ]; then
     echo -e "${GREEN}✓ Python code generated successfully${NC}"
@@ -134,7 +134,7 @@ if command -v protoc-gen-go &> /dev/null; then
         --go_opt=paths=source_relative \
         --go-grpc_out=go \
         --go-grpc_opt=paths=source_relative \
-        episode.proto
+        episode.proto principle.proto memory_operation.proto retrieval_request.proto plan.proto execution_result.proto cache_entry.proto common.proto
     
     if [ $? -eq 0 ]; then
         echo -e "${GREEN}✓ Go code generated successfully${NC}"
@@ -150,7 +150,7 @@ echo -e "${YELLOW}Generating C++ code...${NC}"
 protoc \
     -I. \
     --cpp_out=cpp \
-    episode.proto
+    episode.proto principle.proto memory_operation.proto retrieval_request.proto plan.proto execution_result.proto cache_entry.proto common.proto
 
 if [ $? -eq 0 ]; then
     echo -e "${GREEN}✓ C++ code generated successfully${NC}"
@@ -163,7 +163,7 @@ echo -e "${YELLOW}Generating Java code...${NC}"
 protoc \
     -I. \
     --java_out=java \
-    episode.proto
+    episode.proto principle.proto memory_operation.proto retrieval_request.proto plan.proto execution_result.proto cache_entry.proto common.proto
 
 if [ $? -eq 0 ]; then
     echo -e "${GREEN}✓ Java code generated successfully${NC}"

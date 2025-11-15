@@ -2,12 +2,12 @@
 
 const std = @import("std");
 const testing = std.testing;
-const matrix_ops = @import ("../src/math/matrix_ops.zig");
-const vector_ops = @import("../src/math/vector_ops.zig");
-const Matrix = matrix_ops.Matrix;
-const Vector = vector_ops.Vector;
+const zig_libs = @import("zig_libs");
+const matrix_ops = zig_libs.math.matrix_ops;
+const Vector = zig_libs.math.Vector;
+const Matrix = zig_libs.math.Matrix;
 
-test "Matrix initializzation and basic operations" {
+test "Matrix initialization and basic operations" {
     const allocator = testing.allocator;
 
     // Test basic initializations
@@ -28,7 +28,7 @@ test "Matrix initializzation and basic operations" {
 }
 
 test "Matrix from slice" {
-    const allocator = test.allocator;
+    const allocator = testing.allocator;
 
     const row1 = [_]f32{ 1.0, 2.0, 3.0 };
     const row2 = [_]f32{ 4.0, 5.0, 6.0 };
@@ -38,7 +38,7 @@ test "Matrix from slice" {
     defer m.deinit();
 
     try testing.expectEqual(@as(usize, 2), m.rows);
-    try testing.expectEqaul(@as(usize, 3), m.cols);
+    try testing.expectEqual(@as(usize, 3), m.cols);
     try testing.expectEqual(@as(f32, 1.0), try m.get(0, 0));
     try testing.expectEqual(@as(f32, 6.0), try m.get(1, 2));
 }
@@ -52,14 +52,14 @@ test "Identity matrix" {
     // Check diagonal
     try testing.expectEqual(@as(f32, 1.0), try m.get(0, 0));
     try testing.expectEqual(@as(f32, 1.0), try m.get(1, 1));
-    try testing.expectEqual(@as(f32, 1.0), try m.get(1, 2));
+    try testing.expectEqual(@as(f32, 1.0), try m.get(2, 2));
 
     // Check off-diagonal
     try testing.expectEqual(@as(f32, 0.0), try m.get(0, 1));
     try testing.expectEqual(@as(f32, 0.0), try m.get(1, 0));
 }
 
-test "Matrix addition"  {
+test "Matrix addition" {
     const allocator = testing.allocator;
 
     const row1 = [_]f32{ 1.0, 2.0 };
@@ -89,10 +89,10 @@ test "Matrix subtraction" {
 
     const row1 = [_]f32{ 5.0, 6.0 };
     const row2 = [_]f32{ 7.0, 8.0 };
-    const values1 = [_}[]const f32{ &row1, &row2 };
+    const values1 = [_][]const f32{ &row1, &row2 };
 
     const row3 = [_]f32{ 1.0, 2.0 };
-    const row4 = [_]f32{ 3.0, 4.0};
+    const row4 = [_]f32{ 3.0, 4.0 };
     const values2 = [_][]const f32{ &row3, &row4 };
 
     var m1 = try Matrix.fromSlice(allocator, &values1);
@@ -114,7 +114,7 @@ test "Matrix scalar multiplication" {
 
     const row1 = [_]f32{ 1.0, 2.0 };
     const row2 = [_]f32{ 3.0, 4.0 };
-    const vlaues = [_][]const f32{ &row1, &row2 };
+    const values = [_][]const f32{ &row1, &row2 };
 
     var m = try Matrix.fromSlice(allocator, &values);
     defer m.deinit();
@@ -150,12 +150,12 @@ test "Matrix multiplication" {
     var result = try matrix_ops.multiply(allocator, m1, m2);
     defer result.deinit();
 
-    // Result should be 2x2 
-    try testing.expectEqual(@as(usize, 2), result_rows);
-    try testing.expectEqual(@as(usize, 3), result.cols);
+    // Result should be 2x2
+    try testing.expectEqual(@as(usize, 2), result.rows);
+    try testing.expectEqual(@as(usize, 2), result.cols);
 
-    // [1*7 + 2*9 + 3*11 + 1*6 + 2*10 + 3*12] = [50, 64]
-    // [4*7 + 5*9 + 6*11 + 4*8 + 5*10 + 6*12] = [139, 154]
+    // [1*7 + 2*9 + 3*11,  1*8 + 2*10 + 3*12] = [58, 64]
+    // [4*7 + 5*9 + 6*11,  4*8 + 5*10 + 6*12] = [139, 154]
     try testing.expectEqual(@as(f32, 58.0), try result.get(0, 0));
     try testing.expectEqual(@as(f32, 64.0), try result.get(0, 1));
     try testing.expectEqual(@as(f32, 139.0), try result.get(1, 0));
@@ -197,8 +197,8 @@ test "Matrix determinant 2x2" {
     defer m.deinit();
 
     const det = try matrix_ops.determinant(m);
-    // 3*x6 - 8*4 = 18 - 32 = -14
-    try testing.expectApproxEqAbs(@as(f32, -14.8), det, 0.0001);
+    // 3*6 - 8*4 = 18 - 32 = -14
+    try testing.expectApproxEqAbs(@as(f32, -14.0), det, 0.0001);
 }
 
 test "Matrix determinant 3x3" {
@@ -214,8 +214,8 @@ test "Matrix determinant 3x3" {
 
     const det = try matrix_ops.determinant(m);
     // det = 6*(-2*7 - 5*8) - 1*(4*7 - 5*2) + 1*(4*8 - (-2)*2)
-    // = 6*(-15 - 40) - 1*(28 - 10) + 1*(32 + 4)
-    // = 6*(-53) - 18 + 36 = -324 - 18 + 36 = -306
+    // = 6*(-14 - 40) - 1*(28 - 10) + 1*(32 + 4)
+    // = 6*(-54) - 18 + 36 = -324 - 18 + 36 = -306
     try testing.expectApproxEqAbs(@as(f32, -306.0), det, 0.0001);
 }
 
@@ -271,7 +271,7 @@ test "Hadamard product" {
 
     try testing.expectEqual(@as(f32, 5.0), try result.get(0, 0)); // 1*5
     try testing.expectEqual(@as(f32, 12.0), try result.get(0, 1)); // 2*6
-    try testing.expectEqual(@as(f32, 21.0), try result.get(1, 0)); // 3*x
+    try testing.expectEqual(@as(f32, 21.0), try result.get(1, 0)); // 3*7
     try testing.expectEqual(@as(f32, 32.0), try result.get(1, 1)); // 4*8
 }
 
@@ -292,7 +292,7 @@ test "Matrix vector multiplication" {
     var result = try matrix_ops.multiplyVector(allocator, m, v);
     defer result.deinit();
 
-    // [1*2 + 2*1 + 3*3 + 4*2 + 5*1 + 6*3] = [13, 31]
+    // [1*2 + 2*1 + 3*3,  4*2 + 5*1 + 6*3] = [13, 31]
     try testing.expectEqual(@as(f32, 13.0), try result.get(0));
     try testing.expectEqual(@as(f32, 31.0), try result.get(1));
 }
@@ -301,28 +301,28 @@ test "Outer product" {
     const allocator = testing.allocator;
 
     const v1_vals = [_]f32{ 1.0, 2.0, 3.0 };
-    const v2_vals = [_}f32{ 4.0, 5.0 };
+    const v2_vals = [_]f32{ 4.0, 5.0 };
 
     var v1 = try Vector.fromSlice(allocator, &v1_vals);
     defer v1.deinit();
-    var v2 = try Vector.fromSlice(allocator, &v2_fals);
+    var v2 = try Vector.fromSlice(allocator, &v2_vals);
     defer v2.deinit();
 
     var result = try matrix_ops.outerProduct(allocator, v1, v2);
     defer result.deinit();
 
-    try testing.expectEqual(@as(usize, 1), result.rows);
+    try testing.expectEqual(@as(usize, 3), result.rows);
     try testing.expectEqual(@as(usize, 2), result.cols);
 
-    try testing.expectEqual(@as(f32, 4.0), try result.get(0, 0));   // 1*4
-    try testing.expectEqual(@as(f32, 5.0), try result.get(0, 1));   // 1*5
-    try testing.expectEqual(@as(f32, 8.0), try result.get(1, 0));   // 2*x
-    try testing.expectEqual(@as(f32, 10.0), try result.get(1, 1));  // 2*5
-    try testing.expectEqual(@as(f32, 12.0), try result.get(2, 0));  // 3*4
-    try testing.expectEqual(@as(f32, 15.0), try result.get(2, 1));  // 3*5
+    try testing.expectEqual(@as(f32, 4.0), try result.get(0, 0)); // 1*4
+    try testing.expectEqual(@as(f32, 5.0), try result.get(0, 1)); // 1*5
+    try testing.expectEqual(@as(f32, 8.0), try result.get(1, 0)); // 2*4
+    try testing.expectEqual(@as(f32, 10.0), try result.get(1, 1)); // 2*5
+    try testing.expectEqual(@as(f32, 12.0), try result.get(2, 0)); // 3*4
+    try testing.expectEqual(@as(f32, 15.0), try result.get(2, 1)); // 3*5
 }
 
-test "Set row and column" {
+test "Get row and column" {
     const allocator = testing.allocator;
 
     const row1 = [_]f32{ 1.0, 2.0, 3.0 };
@@ -330,8 +330,12 @@ test "Set row and column" {
     const row3 = [_]f32{ 7.0, 8.0, 9.0 };
     const values = [_][]const f32{ &row1, &row2, &row3 };
 
-    var m = try Matrix.fromSlice(allocator, &values) };
+    var m = try Matrix.fromSlice(allocator, &values);
     defer m.deinit();
+
+    // Get row
+    var r = try m.getRow(allocator, 1);
+    defer r.deinit();
 
     try testing.expectEqual(@as(f32, 4.0), try r.get(0));
     try testing.expectEqual(@as(f32, 5.0), try r.get(1));
@@ -377,8 +381,8 @@ test "Error handling - Dimension Mismatch" {
     try testing.expectError(matrix_ops.MatrixError.DimensionMismatch, matrix_ops.add(allocator, m1, m2));
 }
 
-test "Error handling -vInvalid Dimensions" {
-    const allocator = testing_allocator:
+test "Error handling - Invalid Dimensions" {
+    const allocator = testing.allocator;
 
     try testing.expectError(matrix_ops.MatrixError.InvalidDimension, Matrix.init(allocator, 0, 5));
     try testing.expectError(matrix_ops.MatrixError.InvalidDimension, Matrix.init(allocator, 5, 0));
@@ -390,8 +394,8 @@ test "Error handling - Out of Bounds Access" {
     var m = try Matrix.init(allocator, 3, 3);
     defer m.deinit();
 
-    try testing.expectError(matrix_ops.MatrixError.InvalidInput, m.get(10, 0));
-    try testing.expectError(matrix-ops.MatrixError.InvalidInput, m.set(0, 10, 5.0));
+    try testing.expectError(matrix_ops.MatrixError.OutOfBounds, m.get(10, 0));
+    try testing.expectError(matrix_ops.MatrixError.OutOfBounds, m.set(0, 10, 5.0));
 }
 
 test "Error handling - Non-Square Matrix Operations" {
@@ -400,6 +404,6 @@ test "Error handling - Non-Square Matrix Operations" {
     var m = try Matrix.init(allocator, 2, 3);
     defer m.deinit();
 
-    try testing.expectError(matrix_ops.MatrixError.NotSquareMatrix, matrix_ops.trace(m));
-    try testing.expectError(matrix_ops.MatrixError.NotSquareMatrix, matrix_ops.determinant(m));
+    try testing.expectError(matrix_ops.MatrixError.NotSquare, matrix_ops.trace(m));
+    try testing.expectError(matrix_ops.MatrixError.NotSquare, matrix_ops.determinant(m));
 }

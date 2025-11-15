@@ -1,0 +1,455 @@
+version: '3.8'
+
+services:
+  # Infrastructure Services
+  redis:
+    image: redis:7-alpine
+    container_name: orag-redis
+    ports:
+      - "6379:6379"
+    command: redis-server --maxmemory 2gb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+    networks:
+      - orag-network
+
+  milvus-etcd:
+    image: quay.io/coreos/etcd:v3.5.5
+    container_name: orag-milvus-etcd
+    environment:
+      - ETCD_AUTO_COMPACTION_MODE=revision
+      - ETCD_AUTO_COMPACTION_RETENTION=1000
+      - ETCD_QUOTA_BACKEND_BYTES=4294967296
+      - ETCD_SNAPSHOT_COUNT=50000
+    volumes:
+      - etcd_data:/etcd
+    command: etcd -advertise-client-urls=http://127.0.0.1:2379 -listen-client-urls http://0.0.0.0:2379 --data-dir /etcd
+    networks:
+      - orag-network
+
+  milvus-minio:
+    image: minio/minio:RELEASE.2023-03-20T20-16-18Z
+    container_name: orag-milvus-minio
+    environment:
+      MINIO_ACCESS_KEY: minioadmin
+      MINIO_SECRET_KEY: minioadmin
+    volumes:
+      - minio_data:/minio_data
+    command: minio server /minio_data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+      interval: 30s
+      timeout: 20s
+      retries: 3
+    networks:
+      - orag-network
+
+  milvus:
+    image: milvusdb/milvus:v2.3.3
+    container_name: orag-milvus
+    depends_on:
+      - milvus-etcd
+      - milvus-minio
+    environment:
+      ETCD_ENDPOINTS: milvus-etcd:2379
+      MINIO_ADDRESS: milvus-minio:9000
+    volumes:
+      - milvus_data:/var/lib/milvus
+    ports:
+      - "19530:19530"
+      - "9091:9091"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9091/healthz"]
+      interval: 30s
+      start_period: 90s
+      timeout: 20s
+      retries: 3
+    networks:
+      - orag-network
+
+  # Omega-RAG Services
+  vector-store-service:
+    build:
+      context: .
+      dockerfile: services/vector_store_service/Dockerfile
+    container_name: orag-vector-store
+    depends_on:
+      milvus:
+        condition: service_healthy
+    environment:
+      - VECTOR_STORE_HOST=0.0.0.0
+      - VECTOR_STORE_PORT=8001
+      - VECTOR_STORE_MILVUS__HOST=milvus
+      - VECTOR_STORE_MILVUS__PORT=19530
+    ports:
+      - "8001:8001"
+    volumes:
+      - ./services/vector_store_service:/app
+      - ./shared:/app/shared
+    networks:
+      - orag-network
+    restart: unless-stopped
+
+  embedding-service:
+    build:
+      context: .
+      dockerfile: services/embedding_service/Dockerfile
+    container_name: orag-embedding
+    environment:
+      - EMBEDDING_HOST=0.0.0.0
+      - EMBEDDING_PORT=8002
+      - EMBEDDING_MODEL_NAME=sentence-transformers/all-mpnet-base-v2
+      - EMBEDDING_DEVICE=cpu
+    ports:
+      - "8002:8002"
+    volumes:
+      - ./services/embedding_service:/app
+      - embedding_cache:/app/cache
+    networks:
+      - orag-network
+    restart: unless-stopped
+
+  working-memory-service:
+    build:
+      context: .
+      dockerfile: services/working_memory_service/Dockerfile
+    container_name: orag-working-memory
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      - WORKING_MEMORY_HOST=0.0.0.0
+      - WORKING_MEMORY_PORT=8003
+      - WORKING_MEMORY_REDIS__HOST=redis
+      - WORKING_MEMORY_REDIS__PORT=6379
+    ports:
+      - "8003:8003"
+    volumes:
+      - ./services/working_memory_service:/app
+      - ./shared:/app/shared
+    networks:
+      - orag-network
+    restart: unless-stopped
+
+  episodic-memory-service:
+    build:
+      context: .
+      dockerfile: services/episodic_memory_service/Dockerfile
+    container_name: orag-episodic-memory
+    depends_on:
+      milvus:
+        condition: service_healthy
+    environment:
+      - EPISODIC_MEMORY_HOST=0.0.0.0
+      - EPISODIC_MEMORY_PORT=8004
+      - EPISODIC_MEMORY_MILVUS__HOST=milvus
+      - EPISODIC_MEMORY_MILVUS__PORT=19530
+      - EPISODIC_MEMORY_EMBEDDING_SERVICE_URL=http://embedding-service:8002
+    ports:
+      - "8004:8004"
+    volumes:
+      - ./services/episodic_memory_service:/app
+      - ./shared:/app/shared
+    networks:
+      - orag-network
+    restart: unless-stopped
+
+  semantic-memory-service:
+    build:
+      context: .
+      dockerfile: services/semantic_memory_service/Dockerfile
+    container_name: orag-semantic-memory
+    depends_on:
+      milvus:
+        condition: service_healthy
+    environment:
+      - SEMANTIC_MEMORY_HOST=0.0.0.0
+      - SEMANTIC_MEMORY_PORT=8005
+      - SEMANTIC_MEMORY_MILVUS__HOST=milvus
+      - SEMANTIC_MEMORY_MILVUS__PORT=19530
+      - SEMANTIC_MEMORY_EMBEDDING_SERVICE_URL=http://embedding-service:8002
+    ports:
+      - "8005:8005"
+    volumes:
+      - ./services/semantic_memory_service:/app
+      - ./shared:/app/shared
+    networks:
+      - orag-network
+    restart: unless-stopped
+
+  caching-service:
+    build:
+      context: .
+      dockerfile: services/caching_service/Dockerfile
+    container_name: orag-caching
+    depends_on:
+      redis:
+        condition: service_healthy
+    environment:
+      - CACHING_HOST=0.0.0.0
+      - CACHING_PORT=8006
+      - CACHING_REDIS__HOST=redis
+      - CACHING_REDIS__PORT=6379
+      - CACHING_L1__MAX_SIZE=10000
+      - CACHING_L2__DEFAULT_TTL=3600
+    ports:
+      - "8006:8006"
+    volumes:
+      - ./services/caching_service:/app
+    networks:
+      - orag-network
+    restart: unless-stopped
+
+  memory-manager-service:
+    build:
+      context: .
+      dockerfile: services/memory_manager_service/Dockerfile
+    container_name: orag-memory-manager
+    depends_on:
+      - working-memory-service
+      - episodic-memory-service
+      - semantic-memory-service
+    environment:
+      - MEMORY_MANAGER_HOST=0.0.0.0
+      - MEMORY_MANAGER_PORT=8007
+      - MEMORY_MANAGER_MEMORY_SERVICES__WORKING_MEMORY_URL=http://working-memory-service:8003
+      - MEMORY_MANAGER_MEMORY_SERVICES__EPISODIC_MEMORY_URL=http://episodic-memory-service:8004
+      - MEMORY_MANAGER_MEMORY_SERVICES__SEMANTIC_MEMORY_URL=http://semantic-memory-service:8005
+    ports:
+      - "8007:8007"
+    volumes:
+      - ./services/memory_manager_service:/app
+      - rl_models:/app/models
+    networks:
+      - orag-network
+    restart: unless-stopped
+
+  consolidation-service:
+    build:
+      context: .
+      dockerfile: services/consolidation_service/Dockerfile
+    container_name: orag-consolidation
+    depends_on:
+      - redis
+      - episodic-memory-service
+      - semantic-memory-service
+    environment:
+      - CONSOLIDATION_HOST=0.0.0.0
+      - CONSOLIDATION_PORT=8008
+      - CONSOLIDATION_MEMORY__EPISODIC_MEMORY_URL=http://episodic-memory-service:8004
+      - CONSOLIDATION_MEMORY__SEMANTIC_MEMORY_URL=http://semantic-memory-service:8005
+      - CONSOLIDATION_CELERY__BROKER_URL=redis://redis:6379/0
+      - CONSOLIDATION_CELERY__RESULT_BACKEND=redis://redis:6379/0
+      - CONSOLIDATION_LLM__PROVIDER=template
+    ports:
+      - "8008:8008"
+    volumes:
+      - ./services/consolidation_service:/app
+    networks:
+      - orag-network
+    restart: unless-stopped
+
+  distillation-service:
+    build:
+      context: .
+      dockerfile: services/distillation_service/Dockerfile
+    container_name: orag-distillation
+    depends_on:
+      - episodic-memory-service
+      - semantic-memory-service
+    environment:
+      - DISTILLATION_HOST=0.0.0.0
+      - DISTILLATION_PORT=8009
+      - DISTILLATION_MEMORY__EPISODIC_MEMORY_URL=http://episodic-memory-service:8004
+      - DISTILLATION_MEMORY__SEMANTIC_MEMORY_URL=http://semantic-memory-service:8005
+      - DISTILLATION_RERANKING__ENABLED=false
+    ports:
+      - "8009:8009"
+    volumes:
+      - ./services/distillation_service:/app
+    networks:
+      - orag-network
+    restart: unless-stopped
+
+  meta-planner-service:
+    build:
+      context: .
+      dockerfile: services/meta_planner_service/Dockerfile
+    container_name: orag-meta-planner
+    depends_on:
+      - episodic-memory-service
+      - semantic-memory-service
+      - distillation-service
+      - embedding-service
+    environment:
+      - META_PLANNER_HOST=0.0.0.0
+      - META_PLANNER_PORT=8010
+      - META_PLANNER_LLM__PROVIDER=template
+      - META_PLANNER_LLM__MODEL=gpt-4-turbo-preview
+      - META_PLANNER_MEMORY__EPISODIC_MEMORY_URL=http://episodic-memory-service:8004
+      - META_PLANNER_MEMORY__SEMANTIC_MEMORY_URL=http://semantic-memory-service:8005
+      - META_PLANNER_MEMORY__DISTILLATION_URL=http://distillation-service:8009
+      - META_PLANNER_MEMORY__EMBEDDING_URL=http://embedding-service:8001
+      - META_PLANNER_PLANNING__RETRIEVE_EPISODES=true
+      - META_PLANNER_PLANNING__RETRIEVE_PRINCIPLES=true
+      - META_PLANNER_PLANNING__USE_DISTILLATION=true
+    ports:
+      - "8010:8010"
+    volumes:
+      - ./services/meta_planner_service:/app
+    networks:
+      - orag-network
+    restart: unless-stopped
+
+  executor-service:
+    build:
+      context: .
+      dockerfile: services/executor_service/Dockerfile
+    container_name: orag-executor
+    depends_on:
+      - episodic-memory-service
+      - working-memory-service
+      - embedding-service
+    environment:
+      - EXECUTOR_HOST=0.0.0.0
+      - EXECUTOR_PORT=8011
+      - EXECUTOR_WORKSPACE_DIR=/app/workspace
+      - EXECUTOR_TOOL__ENABLE_FILE_OPERATIONS=true
+      - EXECUTOR_TOOL__ENABLE_CODE_EXECUTION=true
+      - EXECUTOR_TOOL__ENABLE_WEB_SEARCH=true
+      - EXECUTOR_TOOL__ENABLE_WEB_FETCH=true
+      - EXECUTOR_TOOL__ENABLE_SHELL_COMMANDS=false
+      - EXECUTOR_EXECUTION__MAX_RETRIES=3
+      - EXECUTOR_EXECUTION__RETRY_DELAY=1.0
+      - EXECUTOR_EXECUTION__MAX_EXECUTION_TIME=600.0
+      - EXECUTOR_EXECUTION__STORE_TRAJECTORIES=true
+      - EXECUTOR_EXECUTION__PARALLEL_EXECUTION=false
+      - EXECUTOR_EXECUTION__CONTINUE_ON_ERROR=false
+      - EXECUTOR_MEMORY__EPISODIC_MEMORY_URL=http://episodic-memory-service:8004
+      - EXECUTOR_MEMORY__WORKING_MEMORY_URL=http://working-memory-service:8003
+      - EXECUTOR_MEMORY__EMBEDDING_URL=http://embedding-service:8001
+    ports:
+      - "8011:8011"
+    volumes:
+      - ./services/executor_service:/app
+      - executor_workspace:/app/workspace
+    networks:
+      - orag-network
+    restart: unless-stopped
+
+  # Monitoring Services
+  prometheus:
+    image: prom/prometheus:v2.48.0
+    container_name: orag-prometheus
+    command:
+      - '--config.file=/etc/prometheus/prometheus.yml'
+      - '--storage.tsdb.path=/prometheus'
+      - '--storage.tsdb.retention.time=30d'
+      - '--web.console.libraries=/etc/prometheus/console_libraries'
+      - '--web.console.templates=/etc/prometheus/consoles'
+      - '--web.enable-lifecycle'
+    ports:
+      - "9090:9090"
+    volumes:
+      - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
+      - ./monitoring/prometheus/rules:/etc/prometheus/rules
+      - prometheus_data:/prometheus
+    networks:
+      - orag-network
+    restart: unless-stopped
+
+  grafana:
+    image: grafana/grafana:10.2.2
+    container_name: orag-grafana
+    depends_on:
+      - prometheus
+      - loki
+    environment:
+      - GF_SECURITY_ADMIN_USER=admin
+      - GF_SECURITY_ADMIN_PASSWORD=admin
+      - GF_USERS_ALLOW_SIGN_UP=false
+      - GF_SERVER_ROOT_URL=http://localhost:3000
+      - GF_INSTALL_PLUGINS=grafana-piechart-panel
+    ports:
+      - "3000:3000"
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning
+      - grafana_data:/var/lib/grafana
+    networks:
+      - orag-network
+    restart: unless-stopped
+
+  loki:
+    image: grafana/loki:2.9.3
+    container_name: orag-loki
+    command: -config.file=/etc/loki/loki-config.yml
+    ports:
+      - "3100:3100"
+    volumes:
+      - ./monitoring/loki/loki-config.yml:/etc/loki/loki-config.yml
+      - loki_data:/loki
+    networks:
+      - orag-network
+    restart: unless-stopped
+
+  promtail:
+    image: grafana/promtail:2.9.3
+    container_name: orag-promtail
+    command: -config.file=/etc/promtail/promtail-config.yml
+    volumes:
+      - ./monitoring/promtail/promtail-config.yml:/etc/promtail/promtail-config.yml
+      - /var/log:/var/log
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+    networks:
+      - orag-network
+    restart: unless-stopped
+
+  redis-exporter:
+    image: oliver006/redis_exporter:v1.55.0
+    container_name: orag-redis-exporter
+    command:
+      - '--redis.addr=redis://redis:6379'
+    ports:
+      - "9121:9121"
+    depends_on:
+      - redis
+    networks:
+      - orag-network
+    restart: unless-stopped
+
+  alertmanager:
+    image: prom/alertmanager:v0.26.0
+    container_name: orag-alertmanager
+    command:
+      - '--config.file=/etc/alertmanager/alertmanager.yml'
+      - '--storage.path=/alertmanager'
+    ports:
+      - "9093:9093"
+    volumes:
+      - ./monitoring/alertmanager:/etc/alertmanager
+      - alertmanager_data:/alertmanager
+    networks:
+      - orag-network
+    restart: unless-stopped
+
+volumes:
+  redis_data:
+  etcd_data:
+  minio_data:
+  milvus_data:
+  embedding_cache:
+  rl_models:
+  executor_workspace:
+  prometheus_data:
+  grafana_data:
+  loki_data:
+  alertmanager_data:
+
+networks:
+  orag-network:
+    driver: bridge

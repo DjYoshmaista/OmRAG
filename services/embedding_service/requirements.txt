@@ -1,0 +1,35 @@
+# Embedding Service Dependencies
+
+# ML/AI frameworks
+torch>=2.1.0
+transformers>=4.35.0
+sentence-transformers>=2.2.0
+
+# ONNX for optimized inference
+onnxruntime>=1.16.0
+onnx>=1.15.0
+
+# Async HTTP
+aiohttp>=3.9.0
+asyncio
+
+# Configuration
+python-dotenv>=1.0.0
+pydantic>=2.5.0
+pydantic-settings>=2.1.0
+
+# Protocol Buffers
+protobuf>=4.24.0
+grpcio>=1.59.0
+
+# Logging
+structlog>=23.2.0
+
+# Testing
+pytest>=7.4.0
+pytest-asyncio>=0.21.0
+pytest-cov>=4.1.0
+
+# Utilities
+numpy>=1.24.0
+tqdm>=4.66.0

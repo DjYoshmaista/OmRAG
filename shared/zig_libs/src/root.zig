@@ -44,6 +44,11 @@ pub const math = struct {
     pub const mat_init = matrix_ops.Matrix.init;
 };
 
+/// Export all datastructure modules
+pub const datastructures = struct {
+    pub const RingBuffer = @import("datastructures/ring_buffer.zig").RingBuffer;
+};
+
 /// Basic addition function for testing infrastructure
 pub fn add(a: i32, b: i32) i32 {
     return a + b;

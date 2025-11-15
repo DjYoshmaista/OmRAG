@@ -162,9 +162,9 @@ class TestEpisodeStructure:
         outcome.metrics["memory_mb"] = 128.5
 
         assert outcome.success is True
-        assert outcome.reward == 0.95
+        assert outcome.reward == pytest.approx(0.95)
         assert len(outcome.metrics) == 3
-        assert outcome.metrics["latency_ms"] == 450.2
+        assert outcome.metrics["latency_ms"] == pytest.approx(450.2)
 
     def test_episode_metadata(self):
         """Test EpisodeMetadata with various fields."""
@@ -246,7 +246,7 @@ class TestEpisodeSerialization:
         deserialized.ParseFromString(serialized)
 
         assert len(deserialized.embedding) == len(embedding)
-        assert list(deserialized.embedding) == embedding
+        assert list(deserialized.embedding) == pytest.approx(embedding)
 
 
 class TestSearchRequests:
@@ -319,7 +319,7 @@ class TestSearchRequests:
         assert filter_msg.has_success_filter is True
         assert len(filter_msg.categories) == 2
         assert len(filter_msg.tags) == 2
-        assert filter_msg.min_reward == 0.7
+        assert filter_msg.min_reward == pytest.approx(0.7)
         assert filter_msg.has_min_reward is True
 
     def test_search_response(self):

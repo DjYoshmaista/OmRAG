@@ -1,0 +1,139 @@
+# Prometheus Configuration for O-RAG
+# Scrapes metrics from all 12 services and infrastructure components
+
+global:
+  scrape_interval: 15s
+  evaluation_interval: 15s
+  external_labels:
+    cluster: 'orag-dev'
+    environment: 'development'
+
+# Alertmanager configuration
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets:
+            - alertmanager:9093
+
+# Load rules once and periodically evaluate them
+rule_files:
+  - '/etc/prometheus/rules/*.yml'
+
+# Scrape configurations
+scrape_configs:
+  # Prometheus itself
+  - job_name: 'prometheus'
+    static_configs:
+      - targets: ['localhost:9090']
+
+  # Infrastructure Services
+  - job_name: 'redis'
+    static_configs:
+      - targets: ['redis-exporter:9121']
+        labels:
+          service: 'redis'
+          tier: 'infrastructure'
+
+  - job_name: 'milvus'
+    static_configs:
+      - targets: ['milvus:9091']
+        labels:
+          service: 'milvus'
+          tier: 'infrastructure'
+
+  # O-RAG Core Services
+  - job_name: 'vector-store-service'
+    static_configs:
+      - targets: ['vector-store-service:8001']
+        labels:
+          service: 'vector-store'
+          tier: 'storage'
+    metrics_path: '/metrics'
+
+  - job_name: 'embedding-service'
+    static_configs:
+      - targets: ['embedding-service:8002']
+        labels:
+          service: 'embedding'
+          tier: 'ml'
+    metrics_path: '/metrics'
+
+  - job_name: 'working-memory-service'
+    static_configs:
+      - targets: ['working-memory-service:8003']
+        labels:
+          service: 'working-memory'
+          tier: 'memory'
+    metrics_path: '/metrics'
+
+  - job_name: 'episodic-memory-service'
+    static_configs:
+      - targets: ['episodic-memory-service:8004']
+        labels:
+          service: 'episodic-memory'
+          tier: 'memory'
+    metrics_path: '/metrics'
+
+  - job_name: 'semantic-memory-service'
+    static_configs:
+      - targets: ['semantic-memory-service:8005']
+        labels:
+          service: 'semantic-memory'
+          tier: 'memory'
+    metrics_path: '/metrics'
+
+  - job_name: 'caching-service'
+    static_configs:
+      - targets: ['caching-service:8006']
+        labels:
+          service: 'caching'
+          tier: 'infrastructure'
+    metrics_path: '/metrics'
+
+  - job_name: 'memory-manager-service'
+    static_configs:
+      - targets: ['memory-manager-service:8007']
+        labels:
+          service: 'memory-manager'
+          tier: 'orchestration'
+    metrics_path: '/metrics'
+
+  - job_name: 'consolidation-service'
+    static_configs:
+      - targets: ['consolidation-service:8008']
+        labels:
+          service: 'consolidation'
+          tier: 'intelligence'
+    metrics_path: '/metrics'
+
+  - job_name: 'distillation-service'
+    static_configs:
+      - targets: ['distillation-service:8009']
+        labels:
+          service: 'distillation'
+          tier: 'intelligence'
+    metrics_path: '/metrics'
+
+  - job_name: 'meta-planner-service'
+    static_configs:
+      - targets: ['meta-planner-service:8010']
+        labels:
+          service: 'meta-planner'
+          tier: 'orchestration'
+    metrics_path: '/metrics'
+
+  - job_name: 'executor-service'
+    static_configs:
+      - targets: ['executor-service:8011']
+        labels:
+          service: 'executor'
+          tier: 'orchestration'
+    metrics_path: '/metrics'
+
+  # Node Exporter for host metrics (optional)
+  - job_name: 'node-exporter'
+    static_configs:
+      - targets: ['node-exporter:9100']
+        labels:
+          service: 'node-exporter'
+          tier: 'monitoring'

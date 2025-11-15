@@ -1,5 +1,4 @@
 /// shared/zig_libs/src/math/matrix_ops.zig
-
 const std = @import("std");
 const math = std.math;
 const Allocator = std.mem.Allocator;
@@ -14,6 +13,9 @@ pub const MatrixError = error{
     AllocationFailed,
     InvalidInput,
     NotSquareMatrix,
+    OutOfBounds,
+    NotSquare,
+    OutOfMemory,
 };
 
 /// Matrix structure for mathematical operations
@@ -39,7 +41,7 @@ pub const Matrix = struct {
     }
 
     /// Initialize matrix from 2D slice
-    pub fn fromSlice(allocator: Allocator, vlaues: []const []const f32) !Matrix {
+    pub fn fromSlice(allocator: Allocator, values: []const []const f32) !Matrix {
         if (values.len == 0) return MatrixError.InvalidDimension;
         const rows = values.len;
         const cols = values[0].len;
@@ -61,6 +63,11 @@ pub const Matrix = struct {
         return matrix;
     }
 
+    /// Free matrix memory
+    pub fn deinit(self: *Matrix) void {
+        self.allocator.free(self.data);
+    }
+
     /// Initialize identity matrix
     pub fn identity(allocator: Allocator, size: usize) !Matrix {
         var matrix = try Matrix.init(allocator, size, size);
@@ -75,13 +82,13 @@ pub const Matrix = struct {
 
     /// Get value at position (row, col)
     pub fn get(self: Matrix, row: usize, col: usize) !f32 {
-        if (row >= self.rows or col >= self.cols) return MatrixError.InvalidInput;
+        if (row >= self.rows or col >= self.cols) return MatrixError.OutOfBounds;
         return self.data[row * self.cols + col];
     }
 
     /// Set value at position (row, col)
     pub fn set(self: *Matrix, row: usize, col: usize, value: f32) !void {
-        if (row >= self.rows or col >= self.cols) return MatrixError.InvalidInput;
+        if (row >= self.rows or col >= self.cols) return MatrixError.OutOfBounds;
         self.data[row * self.cols + col] = value;
     }
 
@@ -121,7 +128,7 @@ pub fn add(allocator: Allocator, m1: Matrix, m2: Matrix) MatrixError!Matrix {
         return MatrixError.DimensionMismatch;
     }
 
-    var result = try Matrix.init(allocator, m1.rows, m1.cols);
+    const result = try Matrix.init(allocator, m1.rows, m1.cols);
 
     for (m1.data, m2.data, result.data) |a, b, *r| {
         r.* = a + b;
@@ -136,7 +143,7 @@ pub fn subtract(allocator: Allocator, m1: Matrix, m2: Matrix) MatrixError!Matrix
         return MatrixError.DimensionMismatch;
     }
 
-    var result = try Matrix.init(allocator, m1.rows, m1.cols);
+    const result = try Matrix.init(allocator, m1.rows, m1.cols);
 
     for (m1.data, m2.data, result.data) |a, b, *r| {
         r.* = a - b;
@@ -147,7 +154,7 @@ pub fn subtract(allocator: Allocator, m1: Matrix, m2: Matrix) MatrixError!Matrix
 
 /// Multiply matrix by scalar
 pub fn scale(allocator: Allocator, m: Matrix, scalar: f32) !Matrix {
-    var result = try Matrix.init(allocator, m.rows, m.cols);
+    const result = try Matrix.init(allocator, m.rows, m.cols);
 
     for (m.data, result.data) |val, *r| {
         r.* = val * scalar;
@@ -197,7 +204,7 @@ pub fn transpose(allocator: Allocator, m: Matrix) !Matrix {
 
 /// Calculate matrix determinant (2x2 and 3x3 only)
 pub fn determinant(m: Matrix) MatrixError!f32 {
-    if (!m.isSquare()) return MatrixError.NotSquareMatrix;
+    if (!m.isSquare()) return MatrixError.NotSquare;
 
     if (m.rows == 1) {
         return try m.get(0, 0);
@@ -221,12 +228,12 @@ pub fn determinant(m: Matrix) MatrixError!f32 {
         return a * (e * i - f * h) - b * (d * i - f * g) + c * (d * h - e * g);
     }
 
-    return MatrixErro.InvalidInput; // Only supports up to 3x3 matrices currently
+    return MatrixError.InvalidInput; // Only supports up to 3x3 matrices currently
 }
 
 /// Calculate trace (sum of diagonal elements)
 pub fn trace(m: Matrix) MatrixError!f32 {
-    if (!m.isSquare()) return MatrixError.NotSquareMatrix;
+    if (!m.isSquare()) return MatrixError.NotSquare;
 
     var sum: f32 = 0.0;
     var i: usize = 0;
@@ -238,7 +245,7 @@ pub fn trace(m: Matrix) MatrixError!f32 {
 
 /// Calculate frobenius norm
 pub fn frobeniusNorm(m: Matrix) f32 {
-    var suM: f32 = 0.0;
+    var sum: f32 = 0.0;
     for (m.data) |val| {
         sum += val * val;
     }
@@ -251,7 +258,7 @@ pub fn hadamardProduct(allocator: Allocator, m1: Matrix, m2: Matrix) MatrixError
         return MatrixError.DimensionMismatch;
     }
 
-    var result = try Matrix.init(allocator, m1.rows, m1.cols);
+    const result = try Matrix.init(allocator, m1.rows, m1.cols);
 
     for (m1.data, m2.data, result.data) |a, b, *r| {
         r.* = a * b;
@@ -262,13 +269,13 @@ pub fn hadamardProduct(allocator: Allocator, m1: Matrix, m2: Matrix) MatrixError
 
 /// Matrix-vector multiplication
 pub fn multiplyVector(allocator: Allocator, m: Matrix, v: Vector) !Vector {
-    if (m.cols != v.dimesnion()) {
+    if (m.cols != v.dimension()) {
         return MatrixError.DimensionMismatch;
     }
 
     var result = try Vector.init(allocator, m.rows);
 
-    var: usize = 0;
+    var i: usize = 0;
     while (i < m.rows) : (i += 1) {
         var sum: f32 = 0.0;
         var j: usize = 0;
@@ -282,10 +289,10 @@ pub fn multiplyVector(allocator: Allocator, m: Matrix, v: Vector) !Vector {
 }
 
 /// Outer product of two vectors (creates a matrix)
-pub fn outerProduct(allocator: Allocatr, v1: Vector, v2: Vector) !Matrix {
+pub fn outerProduct(allocator: Allocator, v1: Vector, v2: Vector) !Matrix {
     var result = try Matrix.init(allocator, v1.dimension(), v2.dimension());
 
-    var: uszie = 0;
+    var i: usize = 0;
     while (i < v1.dimension()) : (i += 1) {
         var j: usize = 0;
         while (j < v2.dimension()) : (j += 1) {
@@ -305,4 +312,4 @@ pub fn approxEqual(m1: Matrix, m2: Matrix, tolerance: f32) bool {
     }
 
     return true;
-// }
+}

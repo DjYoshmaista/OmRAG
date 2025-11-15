@@ -91,13 +91,13 @@
 - [ ] Create shared/schemas/ directory structure
 - [ ] Write shared/schemas/episode.proto ✓
 - [ ] Write shared/schemas/generate.sh ✓
-- [ ] Write shared/schemas/principle.proto
-- [ ] Write shared/schemas/memory_operation.proto
-- [ ] Write shared/schemas/retrieval_request.proto
-- [ ] Write shared/schemas/plan.proto
-- [ ] Write shared/schemas/execution_result.proto
-- [ ] Write shared/schemas/cache_entry.proto
-- [ ] Write shared/schemas/common.proto
+  - [x] Write shared/schemas/principle.proto ✓
+  - [x] Write shared/schemas/memory_operation.proto ✓
+  - [x] Write shared/schemas/retrieval_request.proto ✓
+  - [x] Write shared/schemas/plan.proto ✓
+  - [x] Write shared/schemas/execution_result.proto ✓
+  - [x] Write shared/schemas/cache_entry.proto ✓
+  - [x] Write shared/schemas/common.proto ✓
 - [ ] Generate Python code: cd shared/schemas && ./generate.sh
 - [ ] Verify all .proto files compile without errors
 - [ ] Write shared/schemas/python/filter_helpers.py

@@ -1,0 +1,527 @@
+syntax = "proto3";
+
+package omega_rag.cache;
+
+import "google/protobuf/timestamp.proto";
+import "common.proto";
+
+// CacheEntry represents a cached item in the caching system
+// Used for high-performance data access across services
+message CacheEntry {
+  string id = 1;                                                // Unique cache entry identifier
+  google.protobuf.Timestamp created_at = 2;                          // Entry creation time
+  google.protobuf.Timestamp updated_at = 3;                          // Entry update time
+  google.protobuf.Timestamp expires_at = 4;                           // Entry expiration time
+  google.protobuf.Timestamp last_accessed = 5;                        // Last access time
+  
+  // Cache classification
+  CacheType type = 6;                                            // Type of cached data
+  string category = 7;                                            // Data category
+  string domain = 8;                                              // Data domain
+  repeated string tags = 9;                                        // Cache tags
+  
+  // Key and value
+  string key = 10;                                                // Cache key
+  bytes value = 11;                                                // Cached value (bytes)
+  string value_type = 12;                                          // Type of cached value
+  int32 value_size_bytes = 13;                                     // Size of cached value
+  
+  // Metadata
+  map<string, string> metadata = 14;                               // Additional metadata
+  string source_service = 15;                                      // Service that cached the data
+  string session_id = 16;                                         // Session identifier
+  string user_id = 17;                                            // User identifier
+  
+  // Access patterns
+  int32 access_count = 18;                                        // Number of times accessed
+  float access_frequency = 19;                                     // Access frequency (per hour)
+  map<string, int32> access_by_hour = 20;                         // Access patterns by hour
+  map<string, int32> access_by_day = 21;                          // Access patterns by day
+  
+  // Performance metrics
+  float hit_rate = 22;                                            // Hit rate for this entry
+  float average_access_time_ms = 23;                               // Average access time
+  int32 cache_misses = 24;                                       // Number of cache misses
+  int32 cache_hits = 25;                                         // Number of cache hits
+  
+  // Cache management
+  CachePriority priority = 26;                                     // Cache priority
+  EvictionPolicy eviction_policy = 27;                               // Eviction policy
+  bool is_pinned = 28;                                           // Pinned entries (not evicted)
+  bool is_warm = 29;                                            // Warm cache indicator
+  bool is_compressed = 30;                                        // Compressed data indicator
+  
+  // Dependencies and relationships
+  repeated string depends_on = 31;                                 // Entries this depends on
+  repeated string dependents = 32;                                  // Entries that depend on this
+  string parent_entry_id = 33;                                    // Parent entry if any
+  
+  // Validation and consistency
+  string checksum = 34;                                           // Data checksum
+  string version = 35;                                            // Data version
+  bool is_valid = 36;                                            // Data validity flag
+  string validation_error = 37;                                     // Validation error if any
+  
+  // Lifecycle
+  CacheStatus status = 38;                                         // Current cache status
+  string status_reason = 39;                                       // Reason for current status
+  repeated CacheStatusTransition status_history = 40;                 // Status change history
+  
+  // Resource usage
+  int32 memory_usage_bytes = 41;                                   // Memory usage
+  float storage_cost = 42;                                         // Storage cost
+  int32 replication_count = 43;                                   // Number of replicas
+  
+  // Learning and optimization
+  float predicted_access_probability = 44;                         // Predicted access probability
+  float access_pattern_score = 45;                                 // Access pattern score
+  repeated string optimization_suggestions = 46;                       // Optimization suggestions
+  map<string, float> learning_metrics = 47;                         // Learning metrics
+}
+
+// CacheType enum for different cache types
+enum CacheType {
+  CACHE_TYPE_UNSPECIFIED = 0;
+  CACHE_TYPE_QUERY_RESULT = 1;                                    // Query results
+  CACHE_TYPE_COMPUTATION_RESULT = 2;                               // Computation results
+  CACHE_TYPE_EMBEDDING = 3;                                     // Vector embeddings
+  CACHE_TYPE_SIMILARITY_RESULT = 4;                               // Similarity search results
+  CACHE_TYPE_PLAN = 5;                                            // Execution plans
+  CACHE_TYPE_EXECUTION_RESULT = 6;                                 // Execution results
+  CACHE_TYPE_PRINCIPLE = 7;                                       // Semantic principles
+  CACHE_TYPE_EPISODE = 8;                                         // Episodic memories
+  CACHE_TYPE_WORKING_STATE = 9;                                    // Working memory state
+  CACHE_TYPE_CONFIGURATION = 10;                                   // Configuration data
+  CACHE_TYPE_MODEL_OUTPUT = 11;                                    // ML model outputs
+  CACHE_TYPE_API_RESPONSE = 12;                                     // External API responses
+  CACHE_TYPE_FILE_CONTENT = 13;                                    // File contents
+  CACHE_TYPE_USER_DATA = 14;                                       // User-specific data
+  CACHE_TYPE_SESSION_DATA = 15;                                     // Session-specific data
+}
+
+// CachePriority enum for cache priority levels
+enum CachePriority {
+  CACHE_PRIORITY_UNSPECIFIED = 0;
+  CACHE_PRIORITY_CRITICAL = 1;                                     // Critical data (never evict)
+  CACHE_PRIORITY_HIGH = 2;                                         // High priority
+  CACHE_PRIORITY_MEDIUM = 3;                                       // Medium priority
+  CACHE_PRIORITY_LOW = 4;                                         // Low priority
+  CACHE_PRIORITY_TEMPORARY = 5;                                   // Temporary data
+}
+
+// EvictionPolicy enum for cache eviction policies
+enum EvictionPolicy {
+  EVICTION_POLICY_UNSPECIFIED = 0;
+  EVICTION_POLICY_LRU = 1;                                        // Least Recently Used
+  EVICTION_POLICY_LFU = 2;                                        // Least Frequently Used
+  EVICTION_POLICY_FIFO = 3;                                        // First In, First Out
+  EVICTION_POLICY_LIFO = 4;                                        // Last In, First Out
+  EVICTION_POLICY_RANDOM = 5;                                       // Random eviction
+  EVICTION_POLICY_TTL = 6;                                        // Time To Live
+  EVICTION_POLICY_SIZE_BASED = 7;                                  // Size-based eviction
+  EVICTION_POLICY_ADAPTIVE = 8;                                    // Adaptive eviction
+  EVICTION_POLICY_LEARNED = 9;                                     // Learned eviction policy
+}
+
+// CacheStatus enum for cache entry lifecycle
+enum CacheStatus {
+  CACHE_STATUS_UNSPECIFIED = 0;
+  CACHE_STATUS_CREATING = 1;                                       // Being created
+  CACHE_STATUS_ACTIVE = 2;                                          // Active and accessible
+  CACHE_STATUS_EXPIRED = 3;                                         // Expired
+  CACHE_STATUS_EVICTED = 4;                                         // Evicted
+  CACHE_STATUS_INVALID = 5;                                         // Invalid data
+  CACHE_STATUS_UPDATING = 6;                                       // Being updated
+  CACHE_STATUS_LOCKED = 7;                                         // Locked for modification
+  CACHE_STATUS_ARCHIVED = 8;                                        // Archived
+  CACHE_STATUS_ERROR = 9;                                           // Error state
+}
+
+// CacheStatusTransition for tracking status changes
+message CacheStatusTransition {
+  CacheStatus from_status = 1;                                     // Previous status
+  CacheStatus to_status = 2;                                       // New status
+  google.protobuf.Timestamp timestamp = 3;                        // Transition time
+  string reason = 4;                                              // Reason for transition
+  string triggered_by = 5;                                        // What triggered transition
+  map<string, string> context = 6;                               // Transition context
+}
+
+// PutCacheEntryRequest for storing cache entries
+message PutCacheEntryRequest {
+  string key = 1;                                                // Cache key
+  bytes value = 2;                                                // Value to cache
+  string value_type = 3;                                          // Type of value
+  CacheType type = 4;                                            // Cache type
+  string category = 5;                                            // Data category
+  repeated string tags = 6;                                        // Cache tags
+  
+  // TTL and expiration
+  optional google.protobuf.Timestamp expires_at = 7;               // Expiration time
+  optional int32 ttl_seconds = 8;                                 // TTL in seconds
+  bool auto_extend_ttl = 9;                                      // Auto-extend TTL on access
+  
+  // Cache management
+  CachePriority priority = 10;                                     // Cache priority
+  EvictionPolicy eviction_policy = 11;                               // Eviction policy
+  bool pin_entry = 12;                                           // Pin entry (prevent eviction)
+  bool compress_data = 13;                                        // Compress cached data
+  
+  // Validation
+  bool validate_data = 14;                                        // Validate data before caching
+  string checksum = 15;                                           // Data checksum
+  string version = 16;                                            // Data version
+  
+  // Dependencies
+  repeated string depends_on = 17;                                 // Entry dependencies
+  string parent_entry_id = 18;                                    // Parent entry
+  
+  // Metadata
+  map<string, string> metadata = 19;                               // Additional metadata
+  string source_service = 20;                                      // Source service
+  string session_id = 21;                                         // Session identifier
+  string user_id = 22;                                            // User identifier
+  
+  // Options
+  bool overwrite_existing = 23;                                    // Overwrite if exists
+  bool return_existing = 24;                                       // Return existing entry
+  bool async_operation = 25;                                       // Asynchronous operation
+  int32 timeout_seconds = 26;                                     // Operation timeout
+}
+
+// PutCacheEntryResponse
+message PutCacheEntryResponse {
+  string entry_id = 1;                                            // Cache entry ID
+  bool success = 2;                                               // Put operation success
+  string message = 3;                                             // Response message
+  repeated string warnings = 4;                                     // Operation warnings
+  
+  // Entry information
+  CacheEntry entry = 5;                                            // Created/updated entry
+  bool was_existing = 6;                                         // Entry already existed
+  bool was_overwritten = 7;                                       // Entry was overwritten
+  
+  // Performance
+  float operation_time_ms = 8;                                    // Operation time
+  map<string, float> performance_metrics = 9;                       // Performance metrics
+  
+  // Storage
+  int32 value_size_bytes = 10;                                    // Size of stored value
+  bool is_compressed = 11;                                        // Whether data is compressed
+  float compression_ratio = 12;                                     // Compression ratio
+  
+  // Validation
+  bool validation_passed = 13;                                     // Data validation result
+  string validation_message = 14;                                   // Validation message
+  string stored_checksum = 15;                                     // Stored checksum
+}
+
+// GetCacheEntryRequest for retrieving cache entries
+message GetCacheEntryRequest {
+  string key = 1;                                                // Cache key to retrieve
+  bool include_metadata = 2;                                       // Include metadata
+  bool include_access_stats = 3;                                   // Include access statistics
+  bool update_access_time = 4;                                     // Update last access time
+  bool extend_ttl_on_access = 5;                                   // Extend TTL on access
+  int32 ttl_extension_seconds = 6;                                 // TTL extension amount
+  
+  // Options
+  bool validate_data = 7;                                        // Validate data on retrieval
+  bool decompress_data = 8;                                       // Decompress compressed data
+  int32 timeout_seconds = 9;                                     // Operation timeout
+}
+
+// GetCacheEntryResponse
+message GetCacheEntryResponse {
+  CacheEntry entry = 1;                                            // Retrieved cache entry
+  bool success = 2;                                               // Get operation success
+  string message = 3;                                             // Response message
+  
+  // Access information
+  bool from_cache = 4;                                            // Retrieved from cache
+  google.protobuf.Timestamp access_time = 5;                        // Access time
+  int32 access_count = 6;                                        // Updated access count
+  
+  // Performance
+  float operation_time_ms = 7;                                    // Operation time
+  map<string, float> performance_metrics = 8;                       // Performance metrics
+  
+  // Validation
+  bool validation_passed = 9;                                     // Data validation result
+  string validation_message = 10;                                   // Validation message
+  string retrieved_checksum = 11;                                   // Retrieved checksum
+  
+  // Warnings
+  repeated string warnings = 12;                                   // Retrieval warnings
+  bool is_expired = 13;                                          // Entry is expired
+  bool near_expiration = 14;                                      // Entry near expiration
+}
+
+// BatchGetCacheEntryRequest for bulk retrieval
+message BatchGetCacheEntryRequest {
+  repeated string keys = 1;                                       // Keys to retrieve
+  bool include_metadata = 2;                                       // Include metadata
+  bool include_access_stats = 3;                                   // Include access statistics
+  bool update_access_times = 4;                                    // Update access times
+  bool fail_fast = 5;                                            // Stop on first failure
+  int32 max_concurrent = 6;                                      // Maximum concurrent operations
+  int32 batch_timeout_seconds = 7;                                // Batch timeout
+}
+
+// BatchGetCacheEntryResponse
+message BatchGetCacheEntryResponse {
+  repeated BatchGetResult results = 1;                              // Individual results
+  int32 success_count = 2;                                       // Number of successful retrievals
+  int32 failure_count = 3;                                       // Number of failed retrievals
+  int32 cache_hit_count = 4;                                       // Number of cache hits
+  int32 cache_miss_count = 5;                                      // Number of cache misses
+  float total_operation_time_ms = 6;                              // Total operation time
+  bool success = 7;                                               // Overall batch success
+  string message = 8;                                             // Response message
+}
+
+// BatchGetResult for individual batch operations
+message BatchGetResult {
+  string key = 1;                                                // Cache key
+  bool success = 2;                                               // Individual success
+  string message = 3;                                             // Individual message
+  CacheEntry entry = 4;                                            // Retrieved entry
+  bool from_cache = 5;                                            // Retrieved from cache
+  float operation_time_ms = 6;                                    // Individual operation time
+}
+
+// DeleteCacheEntryRequest for removing cache entries
+message DeleteCacheEntryRequest {
+  string key = 1;                                                // Cache key to delete
+  bool soft_delete = 2;                                           // Soft delete vs. permanent
+  string reason = 3;                                              // Deletion reason
+  bool delete_dependents = 4;                                     // Delete dependent entries
+  bool notify_dependencies = 5;                                     // Notify dependent services
+  
+  // Options
+  bool validate_before_delete = 6;                                 // Validate before deletion
+  int32 timeout_seconds = 7;                                     // Operation timeout
+}
+
+// DeleteCacheEntryResponse
+message DeleteCacheEntryResponse {
+  bool success = 2;                                               // Delete operation success
+  string message = 3;                                             // Response message
+  repeated string deleted_entry_ids = 4;                           // All deleted entry IDs
+  int32 deleted_count = 5;                                       // Total deleted count
+  repeated string affected_dependents = 6;                           // Affected dependent entries
+  
+  // Performance
+  float operation_time_ms = 7;                                    // Operation time
+  map<string, float> performance_metrics = 8;                       // Performance metrics
+  
+  // Validation
+  bool validation_passed = 9;                                     // Validation result
+  string validation_message = 10;                                   // Validation message
+}
+
+// ListCacheEntriesRequest for listing cache entries
+message ListCacheEntriesRequest {
+  // Filtering criteria
+  optional CacheType type_filter = 1;                             // Filter by cache type
+  optional string category_filter = 2;                               // Filter by category
+  repeated string tag_filter = 3;                                  // Filter by tags
+  optional CacheStatus status_filter = 4;                            // Filter by status
+  optional string source_service_filter = 5;                         // Filter by source service
+  optional string session_id_filter = 6;                            // Filter by session ID
+  optional string user_id_filter = 7;                              // Filter by user ID
+  
+  // Temporal filtering
+  optional google.protobuf.Timestamp created_after = 8;              // Created after this time
+  optional google.protobuf.Timestamp created_before = 9;             // Created before this time
+  optional google.protobuf.Timestamp expires_after = 10;             // Expires after this time
+  optional google.protobuf.Timestamp expires_before = 11;            // Expires before this time
+  optional google.protobuf.Timestamp last_accessed_after = 12;        // Last accessed after this time
+  
+  // Access pattern filtering
+  optional int32 min_access_count = 13;                           // Minimum access count
+  optional int32 max_access_count = 14;                           // Maximum access count
+  optional float min_hit_rate = 15;                               // Minimum hit rate
+  optional float max_hit_rate = 16;                               // Maximum hit rate
+  
+  // Size filtering
+  optional int32 min_size_bytes = 17;                              // Minimum size in bytes
+  optional int32 max_size_bytes = 18;                              // Maximum size in bytes
+  
+  // Priority filtering
+  repeated CachePriority priority_filter = 19;                       // Filter by priority levels
+  optional bool pinned_only = 20;                                  // Only pinned entries
+  optional bool warm_only = 21;                                    // Only warm entries
+  
+  // Search
+  optional string text_search = 22;                               // Text search in keys/metadata
+  optional string key_pattern = 23;                                // Key pattern matching
+  
+  // Pagination
+  optional int32 limit = 24;                                     // Maximum results
+  optional int32 offset = 25;                                    // Offset for pagination
+  optional string sort_by = 26;                                   // Sort field
+  optional bool sort_descending = 27;                              // Sort direction
+}
+
+// ListCacheEntriesResponse
+message ListCacheEntriesResponse {
+  repeated CacheEntry entries = 1;                                 // Matching cache entries
+  int32 total_count = 2;                                         // Total matching entries
+  bool success = 3;                                               // List success status
+  string message = 4;                                             // Response message
+  
+  // Pagination info
+  int32 returned_count = 5;                                       // Number returned
+  int32 next_offset = 6;                                          // Next offset for pagination
+  bool has_more = 7;                                              // More results available
+  
+  // Aggregates
+  map<string, int32> type_counts = 8;                           // Count by cache type
+  map<string, int32> category_counts = 9;                         // Count by category
+  map<string, int32> status_counts = 10;                          // Count by status
+  int64 total_size_bytes = 11;                                    // Total size of all entries
+  float average_hit_rate = 12;                                     // Average hit rate
+}
+
+// WarmCacheRequest for cache warming
+message WarmCacheRequest {
+  repeated string keys = 1;                                       // Keys to warm
+  CacheType type_filter = 2;                                     // Filter by cache type
+  string category_filter = 3;                                      // Filter by category
+  repeated string tags = 4;                                        // Filter by tags
+  
+  // Warming strategy
+  WarmingStrategy strategy = 5;                                   // Warming strategy
+  int32 max_concurrent = 6;                                      // Maximum concurrent operations
+  int32 batch_size = 7;                                          // Batch size for warming
+  float priority_threshold = 8;                                    // Priority threshold for warming
+  
+  // Prediction-based warming
+  bool use_access_patterns = 9;                                   // Use access patterns
+  bool use_ml_prediction = 10;                                   // Use ML prediction
+  float confidence_threshold = 11;                                 // Confidence threshold for prediction
+  
+  // Options
+  bool validate_warmed_data = 12;                                 // Validate warmed data
+  int32 timeout_seconds = 13;                                     // Operation timeout
+  map<string, string> warming_context = 14;                       // Warming context
+}
+
+// WarmingStrategy enum for cache warming strategies
+enum WarmingStrategy {
+  WARMING_STRATEGY_UNSPECIFIED = 0;
+  WARMING_STRATEGY_SEQUENTIAL = 1;                                // Sequential warming
+  WARMING_STRATEGY_PARALLEL = 2;                                  // Parallel warming
+  WARMING_STRATEGY_PRIORITY_BASED = 3;                           // Priority-based warming
+  WARMING_STRATEGY_ACCESS_PATTERN_BASED = 4;                       // Access pattern-based warming
+  WARMING_STRATEGY_ML_PREDICTIVE = 5;                             // ML predictive warming
+  WARMING_STRATEGY_HYBRID = 6;                                   // Hybrid strategy
+}
+
+// WarmCacheResponse
+message WarmCacheResponse {
+  bool success = 1;                                               // Warming success status
+  string message = 2;                                             // Response message
+  repeated string warmed_keys = 3;                                 // Successfully warmed keys
+  repeated string failed_keys = 4;                                 // Failed keys
+  map<string, string> failure_reasons = 5;                         // Failure reasons by key
+  
+  // Performance
+  float total_warming_time_ms = 6;                               // Total warming time
+  map<string, float> performance_metrics = 7;                       // Performance metrics
+  int32 entries_warmed = 8;                                      // Number of entries warmed
+  float average_warming_time_ms = 9;                               // Average warming time per entry
+  
+  // Prediction accuracy
+  float prediction_accuracy = 10;                                 // Prediction accuracy if ML used
+  repeated string prediction_insights = 11;                         // Prediction insights
+}
+
+// GetCacheStatisticsRequest for cache analytics
+message GetCacheStatisticsRequest {
+  // Filtering criteria
+  optional CacheType type_filter = 1;                             // Filter by cache type
+  optional string category_filter = 2;                               // Filter by category
+  optional string source_service_filter = 3;                         // Filter by source service
+  optional google.protobuf.Timestamp start_time = 4;                // Start time for statistics
+  optional google.protobuf.Timestamp end_time = 5;                  // End time for statistics
+  
+  // Statistics to include
+  bool include_access_patterns = 6;                               // Include access pattern analysis
+  bool include_performance_metrics = 7;                            // Include performance metrics
+  bool include_size_analysis = 8;                                 // Include size analysis
+  bool include_temporal_trends = 9;                              // Include temporal trends
+  bool include_hit_rate_analysis = 10;                             // Include hit rate analysis
+  bool include_eviction_analysis = 11;                             // Include eviction analysis
+}
+
+// GetCacheStatisticsResponse
+message GetCacheStatisticsResponse {
+  CacheStatistics statistics = 1;                                  // Cache statistics
+  bool success = 2;                                               // Request success status
+  string message = 3;                                             // Response message
+}
+
+// CacheStatistics for analytics and monitoring
+message CacheStatistics {
+  // Count statistics
+  int32 total_entries = 1;                                       // Total cache entries
+  map<string, int32> entries_by_type = 2;                         // Entries by cache type
+  map<string, int32> entries_by_category = 3;                       // Entries by category
+  map<string, int32> entries_by_status = 4;                        // Entries by status
+  map<string, int32> entries_by_priority = 5;                       // Entries by priority
+  
+  // Size statistics
+  int64 total_size_bytes = 6;                                    // Total cache size
+  float average_entry_size_bytes = 7;                               // Average entry size
+  int32 largest_entry_size_bytes = 8;                              // Largest entry size
+  int32 smallest_entry_size_bytes = 9;                             // Smallest entry size
+  map<string, int32> size_distribution = 10;                         // Size distribution
+  
+  // Access statistics
+  int32 total_accesses = 11;                                     // Total cache accesses
+  float overall_hit_rate = 12;                                     // Overall hit rate
+  map<string, float> hit_rate_by_type = 13;                       // Hit rate by cache type
+  map<string, float> hit_rate_by_category = 14;                     // Hit rate by category
+  map<string, int32> accesses_by_hour = 15;                        // Accesses by hour of day
+  map<string, int32> accesses_by_day = 16;                         // Accesses by day of week
+  
+  // Performance metrics
+  float average_access_time_ms = 17;                               // Average access time
+  float median_access_time_ms = 18;                                // Median access time
+  float p95_access_time_ms = 19;                                  // 95th percentile access time
+  float p99_access_time_ms = 20;                                  // 99th percentile access time
+  map<string, float> access_time_by_type = 21;                       // Access time by cache type
+  
+  // Eviction statistics
+  int32 total_evictions = 22;                                     // Total evictions
+  map<string, int32> evictions_by_reason = 23;                       // Evictions by reason
+  map<string, int32> evictions_by_type = 24;                         // Evictions by cache type
+  float average_entry_age_seconds = 25;                             // Average entry age before eviction
+  map<int32, int32> evictions_by_policy = 26;             // Evictions by policy
+  
+  // Temporal trends
+  map<string, int32> entries_over_time = 27;                        // Cache entries over time
+  map<string, float> hit_rate_over_time = 28;                      // Hit rate over time
+  map<string, int64> size_over_time = 29;                           // Cache size over time
+  map<string, float> access_time_over_time = 30;                    // Access time over time
+  
+  // Hot and cold entries
+  repeated string hot_entries = 31;                                // Most accessed entries
+  repeated string cold_entries = 32;                               // Least accessed entries
+  map<string, float> access_frequency_distribution = 33;               // Access frequency distribution
+  
+  // Compression statistics
+  int32 compressed_entries = 34;                                   // Number of compressed entries
+  float average_compression_ratio = 35;                             // Average compression ratio
+  int64 total_compressed_size_bytes = 36;                          // Total compressed size
+  int64 total_uncompressed_size_bytes = 37;                        // Total uncompressed size
+  float space_savings_ratio = 38;                                 // Space savings ratio
+  
+  // Prediction and learning
+  float prediction_accuracy = 39;                                 // Access prediction accuracy
+  repeated string learned_patterns = 40;                            // Learned access patterns
+  map<string, float> learning_metrics = 41;                         // Learning algorithm metrics
+  repeated string optimization_suggestions = 42;                       // Cache optimization suggestions
+}

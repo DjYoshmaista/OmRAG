@@ -1,0 +1,27 @@
+# Shared Python Utilities Requirements
+# Install with: pip install -r requirements.txt
+
+# Async Support
+asyncio-redis>=0.16.0
+
+# Redis Client
+redis>=5.0.0
+
+# Milvus Client
+pymilvus>=2.3.0
+
+# Prometheus Client
+prometheus-client>=0.19.0
+
+# Structured Logging
+structlog>=24.1.0
+
+# FastAPI for middleware integration
+fastapi>=0.104.0
+starlette>=0.27.0
+
+# Testing
+pytest>=7.4.0
+pytest-asyncio>=0.21.0
+pytest-cov>=4.1.0
+httpx>=0.25.0

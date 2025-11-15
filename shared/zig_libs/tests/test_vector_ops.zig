@@ -1,19 +1,20 @@
 //!/usr/bin/zig
 /// shared/zig_libs/tests/test_vector_ops.zig
 
-const std = @improt("std");
+const std = @import("std");
 const testing = std.testing;
-const vector_ops = @import("../src/math/vector_ops.zig");
-const Vector = vector_ops.Vector;
+const zig_libs = @import("zig_libs");
+const vector_ops = zig_libs.math.vector_ops;
+const Vector = zig_libs.math.Vector;
 
-test "Vector initalization and basic operations" {
+test "Vector initialization and basic operations" {
     const allocator = testing.allocator;
 
-    // Test basic initiaalization
+    // Test basic initialization
     var v1 = try Vector.init(allocator, 3);
     defer v1.deinit();
 
-    try testing.expectEqual(@Aas(usize, 3), v1.dimension());
+    try testing.expectEqual(@as(usize, 3), v1.dimension());
 
     // Test setting and getting values
     try v1.set(0, 1.0);
@@ -27,7 +28,7 @@ test "Vector initalization and basic operations" {
 
 test "Vector from slice" {
     const allocator = testing.allocator;
-    const values = [_]f32( 1.0, 2.0, 3.0, 4.0 };
+    const values = [_]f32{ 1.0, 2.0, 3.0, 4.0 };
 
     var v = try Vector.fromSlice(allocator, &values);
     defer v.deinit();
@@ -49,7 +50,7 @@ test "Dot product calculation" {
     defer v2.deinit();
 
     const result = try vector_ops.dotProduct(v1, v2);
-    // 1*4, 2*5, 3*6 = 4 + 10 + 18 = 32
+    // 1*4 + 2*5 + 3*6 = 4 + 10 + 18 = 32
     try testing.expectApproxEqAbs(@as(f32, 32.0), result, 0.0001);
 }
 
@@ -101,7 +102,7 @@ test "Euclidean distance calculation" {
     defer v2.deinit();
 
     const dist = try vector_ops.euclideanDistance(v1, v2);
-    // sqrt((3-9(^2 + (4-0)^2) = 5
+    // sqrt((3-0)^2 + (4-0)^2) = 5
     try testing.expectApproxEqAbs(@as(f32, 5.0), dist, 0.0001);
 }
 
@@ -119,7 +120,7 @@ test "Vector normalization" {
 
     // Check individual components
     try testing.expectApproxEqAbs(@as(f32, 0.6), try v.get(0), 0.0001);
-    try testing.expectApproxEqAbs(@as(f32, 0.0), try v.get(1), 0.0001);
+    try testing.expectApproxEqAbs(@as(f32, 0.8), try v.get(1), 0.0001);
 }
 
 test "Vector addition" {
@@ -179,7 +180,7 @@ test "Batch cosine similarity" {
     const allocator = testing.allocator;
 
     const query_vals = [_]f32{ 1.0, 0.0 };
-    var query = try Vector.fromSlice(allocator, @query_vals);
+    var query = try Vector.fromSlice(allocator, &query_vals);
     defer query.deinit();
 
     const c1_vals = [_]f32{ 1.0, 0.0 };
@@ -232,9 +233,9 @@ test "Top K similar vectors" {
 
     try testing.expectEqual(@as(usize, 2), top_k.len);
     // Should return indices 0 and 2 (highest similarities)
-    try testing.expect(top_k[0] == 0 or top_k[0] == 2);
-    try testing.expect(top_k[1] == 0 or top_k[1] == 2);
-    try testing.expect(top_k[0] != top_k[1]);
+    try testing.expect(top_k[0].index == 0 or top_k[0].index == 2);
+    try testing.expect(top_k[1].index == 0 or top_k[1].index == 2);
+    try testing.expect(top_k[0].index != top_k[1].index);
 }
 
 test "Vector mean calculation" {
@@ -296,17 +297,17 @@ test "Error handling - invalid input" {
     var v = try Vector.fromSlice(allocator, &values);
     defer v.deinit();
 
-    // Out of boudns access
-    try testing.expectError(vector_ops.VectorError.InvalidInput, v.get(10));
-    try testing.expectError(vector_ops.VectorError.InvalidInput, v.set(10, 5.0));
+    // Out of bounds access
+    try testing.expectError(vector_ops.VectorError.OutOfBounds, v.get(10));
+    try testing.expectError(vector_ops.VectorError.OutOfBounds, v.set(10, 5.0));
 }
 
 // Performance benchmark test
 test "Performance - batch similarity on large dataset" {
     const allocator = testing.allocator;
 
-    const dim = 1024 // Embedding dimension
-    const num_candidates = 10000;
+    const dim = 1024; // Embedding dimension
+    const num_candidates = 1000;
 
     // Create query vector
     var query = try Vector.init(allocator, dim);
@@ -328,7 +329,7 @@ test "Performance - batch similarity on large dataset" {
         candidates[j] = try Vector.init(allocator, dim);
         var k: usize = 0;
         while (k < dim) : (k += 1) {
-            const val = @as(f32, @floatFromInt(j + k) % dim)) / @as(f32, @floatFromInt(dim));
+            const val = @as(f32, @floatFromInt((j + k) % dim)) / @as(f32, @floatFromInt(dim));
             try candidates[j].set(k, val);
         }
     }

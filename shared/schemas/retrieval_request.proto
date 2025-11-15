@@ -1,0 +1,376 @@
+syntax = "proto3";
+
+package omega_rag.memory;
+
+import "google/protobuf/timestamp.proto";
+import "common.proto";
+
+// RetrievalRequest represents any request to retrieve information
+// from memory systems (episodic, semantic, working memory)
+message RetrievalRequest {
+  string id = 1;                                            // Unique request identifier
+  google.protobuf.Timestamp created_at = 2;                      // Request creation time
+  google.protobuf.Timestamp executed_at = 3;                      // Request execution time
+  
+  // Request classification
+  RetrievalType type = 4;                                      // Type of retrieval
+  RetrievalMode mode = 5;                                      // Retrieval mode
+  string source_service = 6;                                    // Service making request
+  string session_id = 7;                                       // Session identifier
+  string user_id = 8;                                          // User identifier
+  
+  // Query information
+  oneof query {
+    string text_query = 9;                                       // Text-based query
+    string structured_query = 11;                                 // Structured query (JSON)
+  }
+  
+  // Retrieval parameters
+  int32 limit = 12;                                            // Maximum results to return
+  float similarity_threshold = 13;                               // Minimum similarity threshold
+  bool include_metadata = 14;                                   // Include full metadata
+  bool include_content = 15;                                    // Include full content
+  
+  // Filtering criteria
+  RetrievalFilter filter = 16;                                  // Additional filters
+  
+  // Ranking and scoring
+  RankingStrategy ranking_strategy = 17;                           // How to rank results
+  repeated string ranking_features = 18;                           // Features for ranking
+  bool explain_ranking = 19;                                    // Include ranking explanations
+  
+  // Context and preferences
+  map<string, string> context = 20;                             // Query context
+  repeated string preferred_sources = 21;                         // Preferred memory sources
+  repeated string exclude_sources = 22;                           // Sources to exclude
+  
+  // Performance options
+  bool use_cache = 23;                                         // Use cached results
+  int32 timeout_seconds = 24;                                    // Request timeout
+  bool async_execution = 25;                                     // Execute asynchronously
+  
+  // Metadata
+  map<string, string> metadata = 26;                            // Additional metadata
+  repeated string tags = 27;                                      // Request tags
+  int32 priority = 28;                                         // Request priority
+}
+
+// RetrievalType enum for different retrieval types
+enum RetrievalType {
+  RETRIEVAL_TYPE_UNSPECIFIED = 0;
+  RETRIEVAL_TYPE_EPISODIC_SIMILARITY = 1;                     // Similar episodes from episodic memory
+  RETRIEVAL_TYPE_EPISODIC_SEQUENTIAL = 2;                      // Sequential episodes from episodic memory
+  RETRIEVAL_TYPE_SEMANTIC_PRINCIPLES = 3;                       // Principles from semantic memory
+  RETRIEVAL_TYPE_SEMANTIC_RELATIONSHIPS = 4;                    // Related principles from semantic memory
+  RETRIEVAL_TYPE_WORKING_STATE = 5;                             // Current working memory state
+  RETRIEVAL_TYPE_HYBRID = 6;                                   // Hybrid retrieval across memory types
+  RETRIEVAL_TYPE_ASSOCIATIVE = 7;                                // Associative retrieval
+  RETRIEVAL_TYPE_TEMPORAL = 8;                                  // Temporal-based retrieval
+  RETRIEVAL_TYPE_EXACT_MATCH = 9;                                // Exact match retrieval
+}
+
+// RetrievalMode enum for retrieval modes
+enum RetrievalMode {
+  RETRIEVAL_MODE_UNSPECIFIED = 0;
+  RETRIEVAL_MODE_SIMILARITY = 1;                                // Similarity-based retrieval
+  RETRIEVAL_MODE_SEMANTIC = 2;                                  // Semantic retrieval
+  RETRIEVAL_MODE_KEYWORD = 3;                                    // Keyword-based retrieval
+  RETRIEVAL_MODE_HYBRID = 4;                                     // Hybrid retrieval
+  RETRIEVAL_MODE_EXACT = 5;                                      // Exact match retrieval
+  RETRIEVAL_MODE_FUZZY = 6;                                      // Fuzzy matching
+  RETRIEVAL_MODE_CONCEPTUAL = 7;                                  // Conceptual retrieval
+}
+
+// RetrievalFilter for filtering retrieval results
+message RetrievalFilter {
+  // Memory type filtering
+  bool include_episodic = 1;                                   // Include episodic memory
+  bool include_semantic = 2;                                    // Include semantic memory
+  bool include_working = 3;                                     // Include working memory
+  
+  // Episodic memory filters
+  optional bool success_only = 4;                                 // Only successful episodes
+  repeated string categories = 5;                                 // Filter by categories
+  repeated string domains = 6;                                    // Filter by domains
+  optional float min_reward = 7;                                  // Minimum reward threshold
+  optional float min_quality = 8;                                 // Minimum quality threshold
+  repeated string tags = 9;                                      // Filter by tags
+  
+  // Semantic memory filters
+  optional bool active_principles_only = 10;                       // Only active principles
+  repeated string principle_categories = 11;                        // Filter by principle categories
+  optional float min_confidence = 12;                              // Minimum confidence threshold
+  optional float min_quality_score = 13;                           // Minimum quality score
+  optional int32 min_episode_count = 14;                           // Minimum episode count
+  
+  // Temporal filters
+  optional google.protobuf.Timestamp created_after = 15;            // Created after this time
+  optional google.protobuf.Timestamp created_before = 16;           // Created before this time
+  optional google.protobuf.Timestamp updated_after = 17;            // Updated after this time
+  
+  // Usage filters
+  optional int32 min_retrieval_count = 18;                        // Minimum retrieval count
+  optional float min_success_rate = 19;                            // Minimum success rate
+  
+  // Content filters
+  optional string text_contains = 20;                              // Text must contain
+  optional string text_not_contains = 21;                          // Text must not contain
+  repeated string required_tags = 22;                              // Required tags
+  repeated string excluded_tags = 23;                              // Excluded tags
+  
+  // Custom filters
+  map<string, string> custom_filters = 24;                        // Custom filter criteria
+}
+
+// RankingStrategy enum for result ranking
+enum RankingStrategy {
+  RANKING_STRATEGY_UNSPECIFIED = 0;
+  RANKING_STRATEGY_SIMILARITY = 1;                              // Rank by similarity score
+  RANKING_STRATEGY_RECENCY = 2;                                  // Rank by recency (newest first)
+  RANKING_STRATEGY_FREQUENCY = 3;                                 // Rank by usage frequency
+  RANKING_STRATEGY_QUALITY = 4;                                   // Rank by quality score
+  RANKING_STRATEGY_REWARD = 5;                                    // Rank by reward score
+  RANKING_STRATEGY_HYBRID = 6;                                    // Hybrid ranking
+  RANKING_STRATEGY_LEARNED = 7;                                   // Learned ranking model
+  RANKING_STRATEGY_CONTEXTUAL = 8;                                 // Context-aware ranking
+  RANKING_STRATEGY_DIVERSIFIED = 9;                                // Diversified ranking
+}
+
+// RetrievalResult represents a single retrieval result
+message RetrievalResult {
+  string id = 1;                                              // Result identifier
+  RetrievalType type = 2;                                       // Type of memory item
+  float relevance_score = 3;                                     // Overall relevance score
+  float similarity_score = 4;                                     // Similarity to query
+  float confidence_score = 5;                                     // Confidence in result
+  
+  // Content information
+  string title = 6;                                            // Result title
+  string description = 7;                                        // Result description
+  string content = 8;                                           // Full content (if requested)
+  string category = 9;                                          // Content category
+  string domain = 10;                                           // Content domain
+  
+  // Metadata
+  google.protobuf.Timestamp created_at = 11;                        // Creation timestamp
+  google.protobuf.Timestamp updated_at = 12;                        // Update timestamp
+  map<string, string> metadata = 13;                             // Additional metadata
+  repeated string tags = 14;                                      // Content tags
+  
+  // Usage statistics
+  int32 retrieval_count = 15;                                    // Times retrieved
+  float success_rate = 16;                                       // Success rate when used
+  int32 application_count = 17;                                   // Times applied successfully
+  
+  // Ranking information
+  float ranking_score = 18;                                      // Ranking-specific score
+  repeated string ranking_explanation = 19;                         // Explanation of ranking
+  map<string, float> feature_scores = 20;                         // Individual feature scores
+  
+  // Relationships
+  repeated string related_ids = 21;                                // Related item IDs
+  repeated string parent_ids = 22;                                 // Parent item IDs
+  repeated string child_ids = 23;                                  // Child item IDs
+  
+  // Source information
+  string source_memory = 24;                                      // Source memory system
+  string collection_name = 25;                                    // Source collection
+  string partition_name = 26;                                     // Source partition
+}
+
+// ExecuteRetrievalRequest for executing retrieval
+message ExecuteRetrievalRequest {
+  RetrievalRequest request = 1;                                   // Retrieval request
+  bool validate_request = 2;                                      // Validate request before execution
+  bool log_request = 3;                                          // Log request for analytics
+  bool cache_results = 4;                                        // Cache results
+}
+
+// ExecuteRetrievalResponse
+message ExecuteRetrievalResponse {
+  string request_id = 1;                                        // Request identifier
+  bool success = 2;                                             // Retrieval success status
+  string message = 3;                                           // Response message
+  
+  // Results
+  repeated RetrievalResult results = 4;                            // Retrieval results
+  int32 total_results = 5;                                       // Total results found
+  int32 returned_results = 6;                                    // Results returned
+  
+  // Performance metrics
+  float execution_time_ms = 7;                                   // Execution time
+  map<string, float> performance_metrics = 8;                      // Performance metrics
+  
+  // Query analysis
+  repeated string query_expansions = 9;                            // Query expansions used
+  repeated string applied_filters = 10;                             // Filters applied
+  map<string, string> query_analysis = 11;                         // Query analysis results
+  
+  // Caching
+  bool from_cache = 12;                                         // Results from cache
+  google.protobuf.Timestamp cache_timestamp = 13;                    // Cache timestamp
+  
+  // Warnings and errors
+  repeated string warnings = 14;                                   // Retrieval warnings
+  string error_code = 15;                                        // Error code if failed
+  string error_message = 16;                                      // Error message if failed
+}
+
+// BatchRetrievalRequest for bulk retrieval
+message BatchRetrievalRequest {
+  repeated RetrievalRequest requests = 1;                           // Retrieval requests
+  bool execute_in_parallel = 2;                                  // Execute requests in parallel
+  bool fail_fast = 3;                                          // Stop on first failure
+  int32 max_concurrent = 4;                                     // Maximum concurrent requests
+  int32 batch_timeout_seconds = 5;                               // Batch timeout
+  bool deduplicate_results = 6;                                   // Deduplicate results across requests
+}
+
+// BatchRetrievalResponse
+message BatchRetrievalResponse {
+  repeated BatchRetrievalResult results = 1;                      // Individual request results
+  int32 success_count = 2;                                      // Number of successful retrievals
+  int32 failure_count = 3;                                      // Number of failed retrievals
+  float total_execution_time_ms = 4;                              // Total execution time
+  bool success = 5;                                             // Overall batch success
+  string message = 6;                                           // Response message
+  
+  // Deduplication
+  int32 total_unique_results = 7;                                // Total unique results
+  map<string, int32> result_frequencies = 8;                       // Result frequencies
+}
+
+// BatchRetrievalResult for individual batch requests
+message BatchRetrievalResult {
+  string request_id = 1;                                        // Request identifier
+  bool success = 2;                                            // Individual success status
+  string message = 3;                                          // Individual message
+  repeated RetrievalResult results = 4;                            // Individual results
+  float execution_time_ms = 5;                                  // Individual execution time
+}
+
+// GetRetrievalRequestRequest for retrieving request details
+message GetRetrievalRequestRequest {
+  string request_id = 1;                                        // Request ID to retrieve
+  bool include_results = 2;                                      // Include retrieval results
+  bool include_performance_metrics = 3;                            // Include performance metrics
+  bool include_query_analysis = 4;                                // Include query analysis
+}
+
+// GetRetrievalRequestResponse
+message GetRetrievalRequestResponse {
+  RetrievalRequest request = 1;                                  // Retrieved request
+  repeated RetrievalResult results = 2;                            // Request results
+  bool success = 3;                                             // Retrieval success status
+  string message = 4;                                           // Response message
+}
+
+// ListRetrievalRequestsRequest for listing requests
+message ListRetrievalRequestsRequest {
+  // Filtering criteria
+  optional RetrievalType type_filter = 1;                         // Filter by retrieval type
+  optional string source_service_filter = 2;                       // Filter by source service
+  optional string session_id_filter = 3;                          // Filter by session ID
+  optional string user_id_filter = 4;                             // Filter by user ID
+  
+  // Temporal filtering
+  optional google.protobuf.Timestamp created_after = 5;              // Created after this time
+  optional google.protobuf.Timestamp created_before = 6;             // Created before this time
+  
+  // Status filtering
+  optional bool successful_only = 7;                              // Only successful requests
+  optional bool failed_only = 8;                                  // Only failed requests
+  optional bool from_cache_only = 9;                              // Only cached results
+  
+  // Performance filtering
+  optional float max_execution_time_ms = 10;                        // Maximum execution time
+  optional int32 min_result_count = 11;                            // Minimum result count
+  
+  // Search
+  optional string text_search = 12;                               // Text search in queries
+  
+  // Pagination
+  optional int32 limit = 13;                                     // Maximum results
+  optional int32 offset = 14;                                    // Offset for pagination
+  optional string sort_by = 15;                                   // Sort field
+  optional bool sort_descending = 16;                              // Sort direction
+}
+
+// ListRetrievalRequestsResponse
+message ListRetrievalRequestsResponse {
+  repeated RetrievalRequest requests = 1;                          // Matching requests
+  int32 total_count = 2;                                        // Total matching requests
+  bool success = 3;                                             // List success status
+  string message = 4;                                           // Response message
+  
+  // Pagination info
+  int32 returned_count = 5;                                     // Number returned
+  int32 next_offset = 6;                                        // Next offset for pagination
+  bool has_more = 7;                                            // More results available
+}
+
+// GetRetrievalStatisticsRequest for analytics
+message GetRetrievalStatisticsRequest {
+  // Filtering criteria
+  optional RetrievalType type_filter = 1;                         // Filter by retrieval type
+  optional string source_service_filter = 2;                       // Filter by source service
+  optional google.protobuf.Timestamp start_time = 3;                // Start time for statistics
+  optional google.protobuf.Timestamp end_time = 4;                  // End time for statistics
+  
+  // Statistics to include
+  bool include_performance_metrics = 5;                            // Include performance metrics
+  bool include_success_rates = 6;                                // Include success rates
+  bool include_query_analysis = 7;                                // Include query analysis
+  bool include_temporal_trends = 8;                              // Include temporal trends
+  bool include_result_analysis = 9;                                // Include result analysis
+}
+
+// GetRetrievalStatisticsResponse
+message GetRetrievalStatisticsResponse {
+  RetrievalStatistics statistics = 1;                              // Retrieval statistics
+  bool success = 2;                                             // Request success status
+  string message = 3;                                           // Response message
+}
+
+// RetrievalStatistics for analytics and monitoring
+message RetrievalStatistics {
+  // Count statistics
+  int32 total_retrievals = 1;                                   // Total retrieval requests
+  map<string, int32> retrievals_by_type = 2;                     // Retrievals by type
+  map<string, int32> retrievals_by_service = 3;                    // Retrievals by service
+  map<string, int32> retrievals_by_user = 4;                       // Retrievals by user
+  
+  // Success and performance rates
+  float overall_success_rate = 5;                                 // Overall success rate
+  map<string, float> success_rate_by_type = 6;                   // Success rate by type
+  float average_execution_time_ms = 7;                            // Average execution time
+  float median_execution_time_ms = 8;                             // Median execution time
+  float p95_execution_time_ms = 9;                               // 95th percentile execution time
+  
+  // Result analysis
+  float average_results_per_request = 10;                          // Average results per request
+  float average_relevance_score = 11;                             // Average relevance score
+  float average_similarity_score = 12;                             // Average similarity score
+  map<string, int32> result_count_distribution = 13;               // Result count distribution
+  
+  // Query analysis
+  map<string, int32> query_types = 14;                          // Query type distribution
+  map<string, int32> query_lengths = 15;                         // Query length distribution
+  repeated string common_queries = 16;                             // Most common queries
+  repeated string failed_queries = 17;                             // Most common failed queries
+  
+  // Cache analysis
+  int32 cache_hits = 18;                                        // Cache hits
+  int32 cache_misses = 19;                                      // Cache misses
+  float cache_hit_rate = 20;                                     // Cache hit rate
+  
+  // Temporal trends
+  map<string, int32> retrievals_over_time = 21;                    // Retrievals over time
+  map<string, float> success_rate_over_time = 22;                  // Success rate over time
+  map<string, float> execution_time_over_time = 23;                // Execution time over time
+  
+  // User behavior
+  map<string, int32> top_users = 24;                            // Top users by request count
+  map<string, float> average_results_by_user = 25;                  // Average results by user
+  map<string, float> success_rate_by_user = 26;                     // Success rate by user
+}

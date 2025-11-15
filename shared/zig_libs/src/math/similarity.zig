@@ -1,5 +1,4 @@
 /// shared/zig_libs/src/math/similarity.zig
-
 const std = @import("std");
 const math = std.math;
 const Allocator = std.mem.Allocator;
@@ -11,20 +10,21 @@ pub const SimilarityError = error{
     DimensionMismatch,
     InvalidInput,
     DivisionByZero,
+    OutOfMemory,
 };
 
 /// Calculate cosine similarity between two vectors
 /// Returns value in range [-1, 1] where 1 means identical direction
 pub fn cosine(v1: Vector, v2: Vector) SimilarityError!f32 {
     if (v1.dimension() != v2.dimension()) {
-        return SimilarityErro.DimensionMismatch;
+        return SimilarityError.DimensionMismatch;
     }
 
     var dot_product: f32 = 0.0;
     var norm1: f32 = 0.0;
     var norm2: f32 = 0.0;
 
-    for (v1.data, v2.data) |a, b| {
+    for (v1.items, v2.items) |a, b| {
         dot_product += a * b;
         norm1 += a * a;
         norm2 += b * b;
@@ -44,7 +44,7 @@ pub fn cosine(v1: Vector, v2: Vector) SimilarityError!f32 {
 /// Returns value in range [-1, 1] where 1 means perfect positive correlation
 pub fn pearson(v1: Vector, v2: Vector) SimilarityError!f32 {
     if (v1.dimension() != v2.dimension()) {
-        return SimilarityErro.DimensionMismatch;
+        return SimilarityError.DimensionMismatch;
     }
 
     const n: f32 = @floatFromInt(v1.dimension());
@@ -52,10 +52,10 @@ pub fn pearson(v1: Vector, v2: Vector) SimilarityError!f32 {
     // Calculate means
     var mean1: f32 = 0.0;
     var mean2: f32 = 0.0;
-    for (v1.data) |val| {
+    for (v1.items) |val| {
         mean1 += val;
     }
-    for (v2.data) |val| {
+    for (v2.items) |val| {
         mean2 += val;
     }
     mean1 /= n;
@@ -66,7 +66,7 @@ pub fn pearson(v1: Vector, v2: Vector) SimilarityError!f32 {
     var var1: f32 = 0.0;
     var var2: f32 = 0.0;
 
-    for (v1.data, v2.data) |a, b| {
+    for (v1.items, v2.items) |a, b| {
         const diff1 = a - mean1;
         const diff2 = b - mean2;
         cov += diff1 * diff2;
@@ -91,7 +91,7 @@ pub fn jaccard(v1: Vector, v2: Vector) SimilarityError!f32 {
     var intersection: f32 = 0.0;
     var union_sum: f32 = 0.0;
 
-    for (v1.data, v2.data) |a, b| {
+    for (v1.items, v2.items) |a, b| {
         intersection += @min(a, b);
         union_sum += @max(a, b);
     }
@@ -113,7 +113,7 @@ pub fn dice(v1: Vector, v2: Vector) SimilarityError!f32 {
     var sum1: f32 = 0.0;
     var sum2: f32 = 0.0;
 
-    for (v1.data, v2.data) |a, b| {
+    for (v1.items, v2.items) |a, b| {
         intersection += @min(a, b);
         sum1 += a;
         sum2 += b;
@@ -139,7 +139,7 @@ pub fn overlap(v1: Vector, v2: Vector) SimilarityError!f32 {
     var sum1: f32 = 0.0;
     var sum2: f32 = 0.0;
 
-    for (v1.data, v2.data) |a, b| {
+    for (v1.items, v2.items) |a, b| {
         intersection += @min(a, b);
         sum1 += a;
         sum2 += b;
@@ -163,7 +163,7 @@ pub fn tanimoto(v1: Vector, v2: Vector) SimilarityError!f32 {
     var sum1: f32 = 0.0;
     var sum2: f32 = 0.0;
 
-    for (v1.data, v2.data) |a, b| {
+    for (v1.items, v2.items) |a, b| {
         dot_product += a * b;
         sum1 += a * a;
         sum2 += b * b;
@@ -178,7 +178,7 @@ pub fn tanimoto(v1: Vector, v2: Vector) SimilarityError!f32 {
 }
 
 /// Calculate normalized dot product (same as cosine similarity)
-pub fn normalizedDotProduct(v1: Vector, v2: Vetor) SimilarityError!f32 {
+pub fn normalizedDotProduct(v1: Vector, v2: Vector) SimilarityError!f32 {
     return cosine(v1, v2);
 }
 
@@ -193,7 +193,7 @@ pub fn exponential(v1: Vector, v2: Vector, gamma: f32) SimilarityError!f32 {
     }
 
     var squared_dist: f32 = 0.0;
-    for (v1.data, v2.data) |a, b| {
+    for (v1.items, v2.items) |a, b| {
         const diff = a - b;
         squared_dist += diff * diff;
     }
@@ -201,8 +201,8 @@ pub fn exponential(v1: Vector, v2: Vector, gamma: f32) SimilarityError!f32 {
     return math.exp(-gamma * squared_dist);
 }
 
-/// Calculate RBF (Raidal Basis Function) kernel similarity (Gaussian kernel)
-pub fn rbf(v1: Vetoor, v2: Vetor, gamma: f32) SimilarityError!f32 {
+/// Calculate RBF (Radial Basis Function) kernel similarity (Gaussian kernel)
+pub fn rbf(v1: Vector, v2: Vector, gamma: f32) SimilarityError!f32 {
     return exponential(v1, v2, gamma);
 }
 
@@ -213,7 +213,7 @@ pub fn polynomial(v1: Vector, v2: Vector, degree: f32, coef0: f32) SimilarityErr
     }
 
     var dot_product: f32 = 0.0;
-    for (v1.data, v2.data) |a, b| {
+    for (v1.items, v2.items) |a, b| {
         dot_product += a * b;
     }
 
@@ -227,7 +227,7 @@ pub fn sigmoid(v1: Vector, v2: Vector, gamma: f32, coef0: f32) SimilarityError!f
     }
 
     var dot_product: f32 = 0.0;
-    for (v1.data, v2.data) |a, b| {
+    for (v1.items, v2.items) |a, b| {
         dot_product += a * b;
     }
 
@@ -236,13 +236,13 @@ pub fn sigmoid(v1: Vector, v2: Vector, gamma: f32, coef0: f32) SimilarityError!f
 }
 
 /// Calculate Bhattacharyya coefficient -- Useful for comparing probability distributions
-pub fn bhattacharyya(v1: Vetor, v2: Vector) SimilarityError!f32 {
+pub fn bhattacharyya(v1: Vector, v2: Vector) SimilarityError!f32 {
     if (v1.dimension() != v2.dimension()) {
         return SimilarityError.DimensionMismatch;
     }
 
     var bc: f32 = 0.0;
-    for (v1.data, v2.data) |a, b| {
+    for (v1.items, v2.items) |a, b| {
         if (a >= 0.0 and b >= 0.0) {
             bc += @sqrt(a * b);
         }
@@ -253,12 +253,12 @@ pub fn bhattacharyya(v1: Vetor, v2: Vector) SimilarityError!f32 {
 
 /// Calculate Hellinger similarity (complement of Hellinger distance)
 pub fn hellinger(v1: Vector, v2: Vector) SimilarityError!f32 {
-    if (v1.dimension() != v2.dimensino()) {
-        reutrn SimilarityError.DimensionMismatch;
+    if (v1.dimension() != v2.dimension()) {
+        return SimilarityError.DimensionMismatch;
     }
 
     var sum: f32 = 0.0;
-    for (v1.data, v2.data) |a, b| {
+    for (v1.items, v2.items) |a, b| {
         if (a >= 0.0 and b >= 0.0) {
             const diff = @sqrt(a) - @sqrt(b);
             sum += diff * diff;
@@ -270,7 +270,7 @@ pub fn hellinger(v1: Vector, v2: Vector) SimilarityError!f32 {
 }
 
 /// Batch cosine similarity calculation
-pub fn batchCosine( allocator: Allocator, query: Vector, candidates: []const Vector) SimilarityError![]f32 {
+pub fn batchCosine(allocator: Allocator, query: Vector, candidates: []const Vector) SimilarityError![]f32 {
     const results = try allocator.alloc(f32, candidates.len);
     errdefer allocator.free(results);
 
@@ -281,12 +281,12 @@ pub fn batchCosine( allocator: Allocator, query: Vector, candidates: []const Vec
     return results;
 }
 
-/// Find top K most similar vetors based on cosine similarity
-pub fn topKSimilar( allocator: Allocator, query: Vector, candidates: []const Vector, k: usize ) SimilarityError![]usize {
+/// Find top K most similar vectors based on cosine similarity
+pub fn topKSimilar(allocator: Allocator, query: Vector, candidates: []const Vector, k: usize) SimilarityError![]usize {
     if (k == 0 or k > candidates.len) return SimilarityError.InvalidInput;
 
     const similarities = try batchCosine(allocator, query, candidates);
-    defer allocator..free(similarities);
+    defer allocator.free(similarities);
 
     // create array of indices
     const indices = try allocator.alloc(usize, candidates.len);
@@ -305,14 +305,14 @@ pub fn topKSimilar( allocator: Allocator, query: Vector, candidates: []const Vec
                 max_idx = j;
             }
         }
-        const temp = indices[i]
-        indices[i] = indicies[max_idx];
+        const temp = indices[i];
+        indices[i] = indices[max_idx];
         indices[max_idx] = temp;
     }
 
     // Return only top K indices
     const result = try allocator.alloc(usize, k);
-    @memcpy(result indices[0..k];
+    @memcpy(result, indices[0..k]);
     return result;
 }
 
@@ -328,7 +328,7 @@ pub fn pairwiseSimilarities(allocator: Allocator, vectors: []const Vector) Simil
     while (i < n) : (i += 1) {
         var j = i + 1;
         while (j < n) : (j += 1) {
-            similarities[idx] = try cosine(vectors[i], vetors[j]);
+            similarities[idx] = try cosine(vectors[i], vectors[j]);
             idx += 1;
         }
     }
@@ -347,10 +347,10 @@ pub fn distanceToSimilarity(distance: f32) f32 {
 }
 
 /// Normalize similarity scores to [0, 1] range
-pub fn normalizeSimilarities(scores: []f32 void {
+pub fn normalizeSimilarities(scores: []f32) void {
     if (scores.len == 0) return;
 
-    var min_score = soores[0];
+    var min_score = scores[0];
     var max_score = scores[0];
 
     for (scores) |score| {
@@ -375,13 +375,13 @@ pub fn normalizeSimilarities(scores: []f32 void {
 pub fn softmax(allocator: Allocator, scores: []const f32) ![]f32 {
     if (scores.len == 0) return SimilarityError.InvalidInput;
 
-    const result = try allocator.alloc(f32 scores.len);
+    const result = try allocator.alloc(f32, scores.len);
     errdefer allocator.free(result);
 
     // Find max for numerical stability
-    var max_score = sores[0];
+    var max_score = scores[0];
     for (scores) |score| {
-        if (sore > max_score) max_score = score;
+        if (score > max_score) max_score = score;
     }
 
     // Compute exp and sum
@@ -389,6 +389,11 @@ pub fn softmax(allocator: Allocator, scores: []const f32) ![]f32 {
     for (scores, result) |score, *r| {
         r.* = math.exp(score - max_score);
         sum += r.*;
+    }
+
+    // Normalize by sum
+    for (result) |*r| {
+        r.* /= sum;
     }
 
     return result;

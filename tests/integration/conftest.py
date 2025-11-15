@@ -1,0 +1,182 @@
+"""
+Integration test configuration and fixtures.
+
+Provides shared fixtures for testing service-to-service communication.
+"""
+
+import pytest
+import asyncio
+import httpx
+import time
+from typing import Dict, Any
+
+
+# Service URLs
+SERVICE_URLS = {
+    "working_memory": "http://localhost:8003",
+    "episodic_memory": "http://localhost:8004",
+    "semantic_memory": "http://localhost:8005",
+    "caching": "http://localhost:8006",
+    "memory_manager": "http://localhost:8007",
+    "embedding": "http://localhost:8002",
+    "vector_store": "http://localhost:8001",
+}
+
+
+@pytest.fixture(scope="session")
+def event_loop():
+    """Create an event loop for the test session."""
+    loop = asyncio.get_event_loop_policy().new_event_loop()
+    yield loop
+    loop.close()
+
+
+@pytest.fixture
+async def http_client():
+    """Async HTTP client for making requests to services."""
+    async with httpx.AsyncClient(timeout=30.0) as client:
+        yield client
+
+
+@pytest.fixture
+async def check_services(http_client):
+    """Check if all required services are running."""
+    services_status = {}
+
+    for service_name, url in SERVICE_URLS.items():
+        try:
+            response = await http_client.get(f"{url}/health")
+            services_status[service_name] = response.status_code == 200
+        except Exception as e:
+            services_status[service_name] = False
+
+    return services_status
+
+
+@pytest.fixture
+def service_url():
+    """Return service URLs."""
+    return SERVICE_URLS
+
+
+@pytest.fixture
+async def clean_test_data(http_client, service_url):
+    """Clean up test data before and after tests."""
+    # Cleanup function
+    async def cleanup():
+        # Clear working memory test sessions
+        try:
+            await http_client.post(
+                f"{service_url['working_memory']}/clear",
+                json={"session_id": "test_session"}
+            )
+        except:
+            pass
+
+        # Clear caching service
+        try:
+            await http_client.post(f"{service_url['caching']}/clear")
+        except:
+            pass
+
+    # Clean before test
+    await cleanup()
+
+    yield
+
+    # Clean after test
+    await cleanup()
+
+
+@pytest.fixture
+def sample_episode():
+    """Sample episode data for testing."""
+    return {
+        "id": "test_episode_001",
+        "problem": {
+            "description": "Test problem description",
+            "category": "testing",
+            "difficulty": 5,
+            "domain": "integration_tests",
+            "context": {"test": "true"}
+        },
+        "plan": {
+            "strategy": "Test execution strategy",
+            "subtasks": [
+                {"id": "1", "description": "Step 1", "estimated_duration": 1.0}
+            ],
+            "estimated_duration": 1.0,
+            "confidence": 0.8
+        },
+        "trajectory": {
+            "steps": [
+                {
+                    "id": "1",
+                    "action": "test_action",
+                    "observation": "test_observation",
+                    "duration": 0.5
+                }
+            ],
+            "total_duration": 0.5,
+            "tool_call_count": 1,
+            "retry_count": 0
+        },
+        "outcome": {
+            "success": True,
+            "result": "Test completed successfully",
+            "reward": 0.9,
+            "quality_score": 0.85,
+            "metrics": {"accuracy": 0.95}
+        },
+        "metadata": {
+            "tags": ["test", "integration"],
+            "source": "integration_test",
+            "priority": 5
+        }
+    }
+
+
+@pytest.fixture
+def sample_principle():
+    """Sample principle data for testing."""
+    return {
+        "id": "test_principle_001",
+        "name": "Test Principle",
+        "description": "A test principle for integration testing",
+        "category": "testing",
+        "domain": "integration_tests",
+        "confidence": 0.85,
+        "source_episode_ids": ["test_episode_001"],
+        "usage_count": 0,
+        "success_count": 0,
+        "applicable_conditions": ["condition1", "condition2"],
+        "implementation_steps": ["step1", "step2"],
+        "metadata": {
+            "tags": ["test"],
+            "created_by": "integration_test"
+        }
+    }
+
+
+@pytest.fixture
+def sample_embedding():
+    """Sample embedding vector for testing."""
+    import numpy as np
+    return np.random.rand(768).tolist()
+
+
+def wait_for_service(url: str, timeout: int = 30) -> bool:
+    """Wait for a service to be available."""
+    import requests
+    start = time.time()
+
+    while time.time() - start < timeout:
+        try:
+            response = requests.get(f"{url}/health", timeout=2)
+            if response.status_code == 200:
+                return True
+        except:
+            pass
+        time.sleep(1)
+
+    return False

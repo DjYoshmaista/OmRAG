@@ -1,0 +1,218 @@
+# Alert Rules for O-RAG System
+# Defines alerts for service health, performance, and resource usage
+
+groups:
+  - name: service_health
+    interval: 30s
+    rules:
+      - alert: ServiceDown
+        expr: service_up == 0
+        for: 1m
+        labels:
+          severity: critical
+          category: availability
+        annotations:
+          summary: "Service {{ $labels.service }} is down"
+          description: "Service {{ $labels.service }} has been unavailable for more than 1 minute."
+
+      - alert: HighErrorRate
+        expr: |
+          rate(errors_total{severity="error"}[5m]) > 0.05
+        for: 5m
+        labels:
+          severity: warning
+          category: reliability
+        annotations:
+          summary: "High error rate in {{ $labels.service }}"
+          description: "Service {{ $labels.service }} error rate is {{ $value | humanize }}/sec"
+
+      - alert: CriticalErrorRate
+        expr: |
+          rate(errors_total{severity="critical"}[5m]) > 0.01
+        for: 2m
+        labels:
+          severity: critical
+          category: reliability
+        annotations:
+          summary: "Critical error rate in {{ $labels.service }}"
+          description: "Service {{ $labels.service }} has critical errors at {{ $value | humanize }}/sec"
+
+  - name: performance
+    interval: 30s
+    rules:
+      - alert: HighLatency
+        expr: |
+          histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m])) > 2.0
+        for: 5m
+        labels:
+          severity: warning
+          category: performance
+        annotations:
+          summary: "High latency in {{ $labels.service }}"
+          description: "95th percentile latency is {{ $value | humanize }}s for {{ $labels.service }} {{ $labels.endpoint }}"
+
+      - alert: VeryHighLatency
+        expr: |
+          histogram_quantile(0.95, rate(http_request_duration_seconds_bucket[5m])) > 5.0
+        for: 2m
+        labels:
+          severity: critical
+          category: performance
+        annotations:
+          summary: "Very high latency in {{ $labels.service }}"
+          description: "95th percentile latency is {{ $value | humanize }}s for {{ $labels.service }} {{ $labels.endpoint }}"
+
+      - alert: SlowDatabaseOperations
+        expr: |
+          histogram_quantile(0.95, rate(db_operation_duration_seconds_bucket[5m])) > 1.0
+        for: 5m
+        labels:
+          severity: warning
+          category: performance
+        annotations:
+          summary: "Slow database operations in {{ $labels.service }}"
+          description: "95th percentile DB operation time is {{ $value | humanize }}s for {{ $labels.service }} {{ $labels.collection }}"
+
+      - alert: SlowLLMRequests
+        expr: |
+          histogram_quantile(0.95, rate(llm_request_duration_seconds_bucket[5m])) > 30.0
+        for: 5m
+        labels:
+          severity: warning
+          category: performance
+        annotations:
+          summary: "Slow LLM requests in {{ $labels.service }}"
+          description: "95th percentile LLM request time is {{ $value | humanize }}s for {{ $labels.provider }} {{ $labels.model }}"
+
+  - name: resource_usage
+    interval: 30s
+    rules:
+      - alert: HighCacheMissRate
+        expr: |
+          cache_hit_ratio < 0.5
+        for: 10m
+        labels:
+          severity: warning
+          category: efficiency
+        annotations:
+          summary: "High cache miss rate in {{ $labels.service }}"
+          description: "Cache hit ratio is {{ $value | humanizePercentage }} for {{ $labels.cache_layer }}"
+
+      - alert: DatabaseConnectionPoolExhaustion
+        expr: |
+          db_connections_active / (db_connections_active + db_connections_idle) > 0.9
+        for: 5m
+        labels:
+          severity: warning
+          category: resources
+        annotations:
+          summary: "Database connection pool near exhaustion in {{ $labels.service }}"
+          description: "Connection pool {{ $labels.pool_name }} is {{ $value | humanizePercentage }} utilized"
+
+      - alert: HighRequestVolume
+        expr: |
+          rate(http_requests_total[5m]) > 1000
+        for: 5m
+        labels:
+          severity: info
+          category: traffic
+        annotations:
+          summary: "High request volume to {{ $labels.service }}"
+          description: "Request rate is {{ $value | humanize }}/sec to {{ $labels.service }}"
+
+  - name: ml_operations
+    interval: 30s
+    rules:
+      - alert: LowRLRewards
+        expr: |
+          avg_over_time(rl_rewards[10m]) < 0.3
+        for: 10m
+        labels:
+          severity: warning
+          category: ml
+        annotations:
+          summary: "Low RL rewards in {{ $labels.service }}"
+          description: "Average RL reward is {{ $value }} for {{ $labels.action_type }}"
+
+      - alert: HighLLMTokenUsage
+        expr: |
+          rate(llm_tokens_used_total[1h]) > 100000
+        for: 30m
+        labels:
+          severity: warning
+          category: cost
+        annotations:
+          summary: "High LLM token usage"
+          description: "Token usage rate is {{ $value | humanize }}/sec for {{ $labels.provider }} {{ $labels.model }}"
+
+      - alert: EmbeddingServiceSlow
+        expr: |
+          histogram_quantile(0.95, rate(embedding_generation_duration_seconds_bucket[5m])) > 2.0
+        for: 5m
+        labels:
+          severity: warning
+          category: performance
+        annotations:
+          summary: "Slow embedding generation"
+          description: "95th percentile embedding time is {{ $value | humanize }}s"
+
+  - name: memory_system
+    interval: 30s
+    rules:
+      - alert: ConsolidationBacklog
+        expr: |
+          consolidation_jobs_total{status="pending"} > 100
+        for: 30m
+        labels:
+          severity: warning
+          category: processing
+        annotations:
+          summary: "Consolidation backlog building up"
+          description: "{{ $value }} consolidation jobs pending"
+
+      - alert: EpisodeStorageFailures
+        expr: |
+          rate(memory_operations_total{memory_type="episodic",operation="store",status="failure"}[5m]) > 0.01
+        for: 5m
+        labels:
+          severity: error
+          category: reliability
+        annotations:
+          summary: "Episode storage failures in {{ $labels.service }}"
+          description: "Episode storage failure rate is {{ $value | humanize }}/sec"
+
+      - alert: SlowVectorSearch
+        expr: |
+          histogram_quantile(0.95, rate(memory_operation_duration_seconds_bucket{operation="search"}[5m])) > 2.0
+        for: 5m
+        labels:
+          severity: warning
+          category: performance
+        annotations:
+          summary: "Slow vector search in {{ $labels.service }}"
+          description: "95th percentile vector search time is {{ $value | humanize }}s"
+
+  - name: plan_execution
+    interval: 30s
+    rules:
+      - alert: HighPlanFailureRate
+        expr: |
+          rate(plans_executed_total{status="failure"}[10m]) / rate(plans_executed_total[10m]) > 0.2
+        for: 10m
+        labels:
+          severity: warning
+          category: reliability
+        annotations:
+          summary: "High plan execution failure rate"
+          description: "{{ $value | humanizePercentage }} of plans are failing"
+
+      - alert: ToolExecutionFailures
+        expr: |
+          rate(tool_executions_total{status="failure"}[5m]) > 0.1
+        for: 5m
+        labels:
+          severity: warning
+          category: reliability
+        annotations:
+          summary: "Tool execution failures in {{ $labels.service }}"
+          description: "Tool {{ $labels.tool_name }} failure rate is {{ $value | humanize }}/sec"

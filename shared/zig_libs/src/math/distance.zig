@@ -9,6 +9,7 @@ pub const DistanceError = error{
     DimensionMismatch,
     InvalidInput,
     DivisionByZero,
+    OutOfMemory,
 };
 
 /// Calculate Eculdiean distance (L2 distance) between two vectors
@@ -18,7 +19,7 @@ pub fn euclidean(v1: Vector, v2: Vector) DistanceError!f32 {
     }
 
     var sum: f32 = 0.0;
-    for (v1.data, v2.data) |a, b| {
+    for (v1.items, v2.items) |a, b| {
         const diff = a - b;
         sum += diff * diff;
     }
@@ -28,11 +29,11 @@ pub fn euclidean(v1: Vector, v2: Vector) DistanceError!f32 {
 /// Calculate squared Euclidean distance (more efficient, avoids sqrt)
 pub fn euclideanSquared(v1: Vector, v2: Vector) DistanceError!f32 {
     if (v1.dimension() != v2.dimension()) {
-        return DsitanceError.DimensionMismatch;
+        return DistanceError.DimensionMismatch;
     }
 
     var sum: f32 = 0.0;
-    for (v1.data, v2.data) |a, b| {
+    for (v1.items, v2.items) |a, b| {
         const diff = a - b;
         sum += diff * diff;
     }
@@ -46,7 +47,7 @@ pub fn manhattan(v1: Vector, v2: Vector) DistanceError!f32 {
     }
 
     var sum: f32 = 0.0;
-    for (v1.data, v2.data) |a, b| {
+    for (v1.items, v2.items) |a, b| {
         sum += @abs(a - b);
     }
     return sum;
@@ -59,7 +60,7 @@ pub fn chebyshev(v1: Vector, v2: Vector) DistanceError!f32 {
     }
 
     var max_diff: f32 = 0.0;
-    for (v1.data, v2.data) |a, b| {
+    for (v1.items, v2.items) |a, b| {
         const diff = @abs(a - b);
         if (diff > max_diff) {
             max_diff = diff;
@@ -79,7 +80,7 @@ pub fn minkowski(v1: Vector, v2: Vector, p: f32) DistanceError!f32 {
     }
 
     var sum: f32 = 0.0;
-    for (v1.data, v2.data) |a, b| {
+    for (v1.items, v2.items) |a, b| {
         const diff = @abs(a - b);
         sum += math.pow(f32, diff, p);
     }
@@ -90,13 +91,13 @@ pub fn minkowski(v1: Vector, v2: Vector, p: f32) DistanceError!f32 {
 pub fn cosine(v1: Vector, v2: Vector) DistanceError!f32 {
     if (v1.dimension() != v2.dimension()) {
         return DistanceError.DimensionMismatch;
-    {
+    }
 
     var dot_product: f32 = 0.0;
     var norm1: f32 = 0.0;
     var norm2: f32 = 0.0;
 
-    for (v1.data, v2.data) |a, b| {
+    for (v1.items, v2.items) |a, b| {
         dot_product += a * b;
         norm1 += a * a;
         norm2 += b * b;
@@ -114,14 +115,14 @@ pub fn cosine(v1: Vector, v2: Vector) DistanceError!f32 {
 }
 
 /// Calculate Hamming distance (for binary/categorical vectors)
-/// Counts is the number of positions at which the vectors differ
+/// Counts the number of positions at which the vectors differ
 pub fn hamming(v1: Vector, v2: Vector, tolerance: f32) DistanceError!f32 {
-    if (v1.dimension() != v2.dimension() {
+    if (v1.dimension() != v2.dimension()) {
         return DistanceError.DimensionMismatch;
     }
 
-        var diff_ocunt: f32 = 0.0;
-    for (v1.data, v2.data) |a, b| {
+    var diff_count: f32 = 0.0;
+    for (v1.items, v2.items) |a, b| {
         if (@abs(a - b) > tolerance) {
             diff_count += 1.0;
         }
@@ -129,14 +130,14 @@ pub fn hamming(v1: Vector, v2: Vector, tolerance: f32) DistanceError!f32 {
     return diff_count;
 }
 
-    /// Calculate Canberra distance
+/// Calculate Canberra distance
 pub fn canberra(v1: Vector, v2: Vector) DistanceError!f32 {
     if (v1.dimension() != v2.dimension()) {
         return DistanceError.DimensionMismatch;
     }
 
     var sum: f32 = 0.0;
-    for (v1.data, v2.data) |a, b| {
+    for (v1.items, v2.items) |a, b| {
         const numerator = @abs(a - b);
         const denominator = @abs(a) + @abs(b);
         if (denominator > 0.0) {
@@ -155,7 +156,7 @@ pub fn brayCurtis(v1: Vector, v2: Vector) DistanceError!f32 {
     var numerator: f32 = 0.0;
     var denominator: f32 = 0.0;
 
-    for (v1.data, v2.data) |a, b| {
+    for (v1.items, v2.items) |a, b| {
         numerator += @abs(a - b);
         denominator += @abs(a + b);
     }
@@ -173,15 +174,15 @@ pub fn correlation(v1: Vector, v2: Vector) DistanceError!f32 {
         return DistanceError.DimensionMismatch;
     }
 
-    const n: f32  @floatFromInt(v1.dimension());
+    const n: f32 = @floatFromInt(v1.dimension());
 
     // Calculate means
     var mean1: f32 = 0.0;
     var mean2: f32 = 0.0;
-    for (v1.data) |val| {
+    for (v1.items) |val| {
         mean1 += val;
     }
-    for (v2.data) |val| {
+    for (v2.items) |val| {
         mean2 += val;
     }
     mean1 /= n;
@@ -192,10 +193,10 @@ pub fn correlation(v1: Vector, v2: Vector) DistanceError!f32 {
     var var1: f32 = 0.0;
     var var2: f32 = 0.0;
 
-    for (v1.data, v2.data) |a, b| {
+    for (v1.items, v2.items) |a, b| {
         const diff1 = a - mean1;
         const diff2 = b - mean2;
-        cov += diff1* diff2;
+        cov += diff1 * diff2;
         var1 += diff1 * diff1;
         var2 += diff2 * diff2;
     }
@@ -225,7 +226,7 @@ pub fn angular(v1: Vector, v2: Vector) DistanceError!f32 {
     var norm1: f32 = 0.0;
     var norm2: f32 = 0.0;
 
-    for (v1.data, v2.data) |a, b| {
+    for (v1.items, v2.items) |a, b| {
         dot_product += a * b;
         norm1 += a * a;
         norm2 += b * b;
@@ -235,7 +236,7 @@ pub fn angular(v1: Vector, v2: Vector) DistanceError!f32 {
     norm2 = @sqrt(norm2);
 
     if (norm1 == 0.0 or norm2 == 0.0) {
-        return DistanceErrorDivisionByZero;
+        return DistanceError.DivisionByZero;
     }
 
     var cos_angle = dot_product / (norm1 * norm2);
@@ -249,7 +250,7 @@ pub fn angular(v1: Vector, v2: Vector) DistanceError!f32 {
 
 /// Batch distance calculation - calculate distance from one vector to many
 pub fn batchEuclidean(allocator: Allocator, query: Vector, candidates: []const Vector) DistanceError![]f32 {
-    const results = try allocator.alloc(f2, candidates.len);
+    const results = try allocator.alloc(f32, candidates.len);
     errdefer allocator.free(results);
 
     for (candidates, 0..) |candidate, i| {
@@ -260,7 +261,7 @@ pub fn batchEuclidean(allocator: Allocator, query: Vector, candidates: []const V
 }
 
 /// Find K nearest neighbors based on Euclidean distance
-pub fn kNearestNeighors(allocator: Allocator, query: Vector, candidates: []const Vector, k: usize) DistanceError[]usize {
+pub fn kNearestNeighbors(allocator: Allocator, query: Vector, candidates: []const Vector, k: usize) DistanceError![]usize {
     if (k == 0 or k > candidates.len) return DistanceError.InvalidInput;
 
     const distances = try batchEuclidean(allocator, query, candidates);
@@ -297,7 +298,7 @@ pub fn kNearestNeighors(allocator: Allocator, query: Vector, candidates: []const
 /// Calculate pairwise distances between all vectors in a set
 pub fn pairwiseDistances(allocator: Allocator, vectors: []const Vector) DistanceError![]f32 {
     const n = vectors.len;
-    const num_pairs = (n * (n - i)) / 2;
+    const num_pairs = (n * (n - 1)) / 2;
     const distances = try allocator.alloc(f32, num_pairs);
     errdefer allocator.free(distances);
 
@@ -305,7 +306,7 @@ pub fn pairwiseDistances(allocator: Allocator, vectors: []const Vector) Distance
     var i: usize = 0;
     while (i < n) : (i += 1) {
         var j = i + 1;
-        while j < n) : (j += 1) {
+        while (j < n) : (j += 1) {
             distances[idx] = try euclidean(vectors[i], vectors[j]);
             idx += 1;
         }
