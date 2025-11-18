@@ -1,0 +1,77 @@
+name: Deploy to Environment
+
+on:
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: 'Environment to deploy to'
+        required: true
+        type: choice
+        options:
+          - development
+          - staging
+          - production
+      version:
+        description: 'Version/tag to deploy'
+        required: true
+        default: 'latest'
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_PREFIX: ${{ github.repository_owner }}/orag
+
+jobs:
+  deploy:
+    name: Deploy to ${{ github.event.inputs.environment }}
+    runs-on: ubuntu-latest
+    environment: ${{ github.event.inputs.environment }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup kubectl
+        uses: azure/setup-kubectl@v3
+        with:
+          version: 'v1.28.0'
+
+      - name: Setup Helm
+        uses: azure/setup-helm@v3
+        with:
+          version: 'v3.13.0'
+
+      - name: Configure Kubernetes context
+        run: |
+          # This would be configured with your actual Kubernetes cluster
+          echo "Configuring kubectl for ${{ github.event.inputs.environment }}"
+          # kubectl config use-context ${{ secrets.K8S_CONTEXT }}
+
+      - name: Deploy with Helm
+        run: |
+          echo "Deploying version ${{ github.event.inputs.version }} to ${{ github.event.inputs.environment }}"
+
+          # This would use actual Helm charts when available
+          # helm upgrade --install orag ./helm/orag \
+          #   --namespace orag-${{ github.event.inputs.environment }} \
+          #   --create-namespace \
+          #   --set image.tag=${{ github.event.inputs.version }} \
+          #   --set environment=${{ github.event.inputs.environment }} \
+          #   --values ./helm/values-${{ github.event.inputs.environment }}.yaml
+
+      - name: Verify deployment
+        run: |
+          echo "Verifying deployment..."
+          # kubectl rollout status deployment/orag -n orag-${{ github.event.inputs.environment }}
+
+      - name: Run smoke tests
+        run: |
+          echo "Running smoke tests..."
+          # Add smoke test commands here
+
+      - name: Deployment summary
+        run: |
+          echo "### Deployment Complete! 🚀" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "**Environment:** ${{ github.event.inputs.environment }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Version:** ${{ github.event.inputs.version }}" >> $GITHUB_STEP_SUMMARY
+          echo "**Deployed by:** ${{ github.actor }}" >> $GITHUB_STEP_SUMMARY

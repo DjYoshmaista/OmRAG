@@ -1,0 +1,101 @@
+# Git
+.git
+.gitignore
+.gitattributes
+
+# Documentation
+*.md
+!README.md
+docs/
+documentation/
+REVIEW_*.md
+SESSION_*.md
+TODO.md
+CLAUDE.md
+GEMINI.md
+DOCKER.md
+
+# Tests
+tests/
+**/tests/
+**/*_test.py
+**/test_*.py
+.pytest_cache/
+htmlcov/
+.coverage
+*.cover
+test_logs/
+test_reports/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+build/
+develop-eggs/
+dist/
+downloads/
+eggs/
+.eggs/
+lib/
+lib64/
+parts/
+sdist/
+var/
+wheels/
+*.egg-info/
+.installed.cfg
+*.egg
+MANIFEST
+*.pyo
+*.pyd
+
+# Virtual environments
+venv/
+ENV/
+env/
+.venv/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.DS_Store
+
+# Monitoring
+monitoring/grafana/
+monitoring/prometheus/data/
+monitoring/loki/data/
+
+# Logs
+*.log
+logs/
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# CI/CD
+.github/
+
+# Docker
+docker-compose*.yml
+Dockerfile
+.dockerignore
+
+# Zig
+zig-cache/
+zig-out/
+.zig-cache/
+
+# Build artifacts
+*.o
+*.a
+*.dylib
+*.dll
+*.exe

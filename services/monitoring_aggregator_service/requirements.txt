@@ -1,0 +1,20 @@
+# Monitoring Aggregator Service Requirements
+
+# Web framework
+aiohttp>=3.9.0
+
+# HTTP client
+httpx>=0.25.0
+
+# Configuration
+pydantic>=2.5.0
+pydantic-settings>=2.1.0
+
+# Structured logging
+structlog>=24.1.0
+
+# Prometheus client
+prometheus-client>=0.19.0
+
+# Async utilities
+aiocache>=0.12.0

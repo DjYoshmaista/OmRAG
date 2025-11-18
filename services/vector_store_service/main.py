@@ -7,24 +7,48 @@ Provides HTTP API for vector storage and retrieval operations.
 import asyncio
 import logging
 from typing import List, Optional, Dict, Any
+import time
 
 from aiohttp import web
-import structlog
+import numpy as np
 
 from config import load_config
 from vector_store import VectorStore, SearchResult
-import numpy as np
 
+# Import shared monitoring utilities
+import sys
+import os
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../shared/utils/python"))
+from shared.utils.python import (
+    configure_logging,
+    get_logger,
+    EventLogger,
+    get_metrics,
+    get_metrics_content_type,
+    set_service_info,
+    set_service_health,
+    # Metrics
+    HTTP_REQUESTS_TOTAL,
+    HTTP_REQUEST_DURATION_SECONDS,
+    HTTP_REQUESTS_IN_PROGRESS,
+    DB_OPERATIONS_TOTAL,
+    DB_OPERATION_DURATION_SECONDS,
+    MEMORY_RETRIEVAL_RESULTS,
+)
 
 # Configure structured logging
-structlog.configure(
-    processors=[
-        structlog.processors.TimeStamper(fmt="iso"),
-        structlog.processors.add_log_level,
-        structlog.processors.JSONRenderer(),
-    ]
+configure_logging(
+    service_name="vector-store",
+    log_level="INFO",
+    json_logs=True
 )
-logger = structlog.get_logger()
+
+logger = get_logger(__name__)
+event_logger = EventLogger("vector-store")
+
+# Set service info
+set_service_info("vector-store", "1.0.0", tier="storage")
+set_service_health("vector-store", True)
 
 
 class VectorStoreService:
@@ -54,6 +78,14 @@ class VectorStoreService:
             "service": "vector_store",
             "version": "0.1.0",
         })
+
+    async def metrics(self, request: web.Request) -> web.Response:
+        """Prometheus metrics endpoint."""
+        metrics_output = get_metrics()
+        return web.Response(
+            body=metrics_output,
+            content_type=get_metrics_content_type()
+        )
 
     async def list_collections(self, request: web.Request) -> web.Response:
         """List all collections."""

@@ -503,6 +503,111 @@ Service      Service       Service
 
 ---
 
+## Monitoring
+
+The Memory Manager Service includes comprehensive monitoring integration.
+
+### Metrics Endpoint
+
+```http
+GET /metrics
+```
+
+Exposes Prometheus-formatted metrics including:
+
+**Standard HTTP Metrics**:
+- `http_requests_total{service="memory-manager",method,endpoint,status}` - Total requests
+- `http_request_duration_seconds{service="memory-manager",method,endpoint}` - Request latency histogram
+- `http_requests_in_progress{service="memory-manager",method,endpoint}` - In-progress requests
+
+**Service Health**:
+- `service_up{service="memory-manager"}` - Health status (1=healthy, 0=unhealthy)
+- `service_info{service="memory-manager",version="1.0.0",tier="orchestration"}` - Service metadata
+
+### Structured Logging
+
+All logs are emitted in JSON format using `structlog`:
+
+```json
+{
+  "timestamp": "2025-11-16T12:00:00.123456Z",
+  "level": "INFO",
+  "service": "memory-manager",
+  "event": "request_processed",
+  "endpoint": "/api/v1/endpoint",
+  "duration": 0.045,
+  "success": true
+}
+```
+
+### Actionable Events
+
+Critical events are logged with `actionable=true` for automated response triggers:
+
+```json
+{
+  "timestamp": "2025-11-16T12:00:00.123456Z",
+  "level": "ERROR",
+  "service": "memory-manager",
+  "event": "critical_error",
+  "category": "error",
+  "actionable": true,
+  "severity": "high"
+}
+```
+
+Retrieve via Monitoring Aggregator:
+```bash
+curl "http://localhost:8012/api/v1/events/actionable?window_minutes=60"
+```
+
+### Viewing Metrics
+
+**Prometheus**: `http://localhost:9090`
+```promql
+# Request rate
+rate(http_requests_total{service="memory-manager"}[5m])
+
+# Error rate
+rate(http_requests_total{service="memory-manager",status=~"5.."}[5m])
+
+# 95th percentile latency
+histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{service="memory-manager"}[5m]))
+```
+
+**Grafana**: `http://localhost:3000` (admin/admin)
+- Pre-configured dashboard for Memory Manager Service
+- Orchestration tier overview dashboard
+- System-wide overview
+
+**Monitoring Aggregator**: `http://localhost:8012`
+```bash
+# Get memory-manager metrics
+curl http://localhost:8012/api/v1/services/memory-manager
+
+# Get orchestration tier overview
+curl http://localhost:8012/api/v1/tiers/orchestration
+```
+
+### Log Queries
+
+**Loki/Grafana**: Query logs with LogQL
+```logql
+# All memory-manager logs
+{service="memory-manager"}
+
+# Error logs only
+{service="memory-manager"} | json | level="ERROR"
+
+# Specific events
+{service="memory-manager"} | json | event="request_processed"
+
+# Average latency
+avg_over_time({service="memory-manager"} | json | unwrap duration [5m])
+```
+
+See `documentation/MONITORING_GUIDE.md` for comprehensive monitoring documentation.
+
 ## Future Enhancements
 
 - [ ] Multi-agent RL (separate agents per memory tier)

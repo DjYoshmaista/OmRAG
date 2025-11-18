@@ -130,6 +130,22 @@ scrape_configs:
           tier: 'orchestration'
     metrics_path: '/metrics'
 
+  - job_name: 'auth-service'
+    static_configs:
+      - targets: ['auth-service:8013']
+        labels:
+          service: 'auth-service'
+          tier: 'security'
+    metrics_path: '/metrics'
+
+  - job_name: 'monitoring-aggregator'
+    static_configs:
+      - targets: ['monitoring-aggregator:8012']
+        labels:
+          service: 'monitoring-aggregator'
+          tier: 'monitoring'
+    metrics_path: '/metrics'
+
   # Node Exporter for host metrics (optional)
   - job_name: 'node-exporter'
     static_configs:

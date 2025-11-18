@@ -8,21 +8,90 @@ import asyncio
 from typing import Any, Optional, Dict
 
 from aiohttp import web
-import structlog
-
-from config import load_config
-from cache import MultiLayerCache
-
+# Import shared monitoring utilities
+import sys
+import os
+import time
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../shared/utils/python"))
+from shared.utils.python import (
+    configure_logging,
+    get_logger,
+    EventLogger,
+    get_metrics,
+    get_metrics_content_type,
+    set_service_info,
+    set_service_health,
+    # Metrics
+    HTTP_REQUESTS_TOTAL,
+    HTTP_REQUEST_DURATION_SECONDS,
+    HTTP_REQUESTS_IN_PROGRESS,
+)
 
 # Configure structured logging
-structlog.configure(
-    processors=[
-        structlog.processors.TimeStamper(fmt="iso"),
-        structlog.processors.add_log_level,
-        structlog.processors.JSONRenderer(),
-    ]
+configure_logging(
+    service_name="caching",
+    log_level="INFO",
+    json_logs=True
 )
-logger = structlog.get_logger()
+
+logger = get_logger(__name__)
+event_logger = EventLogger("caching")
+
+# Set service info
+set_service_info("caching", "1.0.0", tier="infrastructure")
+set_service_health("caching", True)
+
+
+
+
+@web.middleware
+async def metrics_middleware(request, handler):
+    """Middleware to track HTTP request metrics."""
+    if request.path == "/metrics":
+        return await handler(request)
+
+    method = request.method
+    endpoint = request.path
+
+    HTTP_REQUESTS_IN_PROGRESS.labels(
+        service="caching",
+        method=method,
+        endpoint=endpoint
+    ).inc()
+
+    start_time = time.time()
+    status = 500
+
+    try:
+        response = await handler(request)
+        status = response.status
+        return response
+    except Exception as e:
+        logger.error("request_failed", method=method, endpoint=endpoint, error=str(e))
+        raise
+    finally:
+        duration = time.time() - start_time
+
+        HTTP_REQUEST_DURATION_SECONDS.labels(
+            service="caching",
+            method=method,
+            endpoint=endpoint
+        ).observe(duration)
+
+        HTTP_REQUESTS_TOTAL.labels(
+            service="caching",
+            method=method,
+            endpoint=endpoint,
+            status=str(status)
+        ).inc()
+
+        HTTP_REQUESTS_IN_PROGRESS.labels(
+            service="caching",
+            method=method,
+            endpoint=endpoint
+        ).dec()
+
+        logger.info("request_completed", method=method, endpoint=endpoint, status=status, duration=duration)
 
 
 class CachingService:
@@ -31,7 +100,7 @@ class CachingService:
     def __init__(self):
         self.config = load_config()
         self.cache = MultiLayerCache(self.config)
-        self.app = web.Application()
+        self.app = web.Application(middlewares=[metrics_middleware])
         self._setup_routes()
         self._setup_lifecycle()
 
@@ -39,6 +108,7 @@ class CachingService:
         """Setup HTTP routes."""
         # Core cache operations
         self.app.router.add_get("/health", self.health_check)
+        self.app.router.add_get("/metrics", self.metrics)
         self.app.router.add_post("/get", self.get_value)
         self.app.router.add_post("/set", self.set_value)
         self.app.router.add_post("/delete", self.delete_value)
@@ -78,6 +148,14 @@ class CachingService:
             "version": "0.1.0",
             **health,
         })
+
+    async def metrics(self, request: web.Request) -> web.Response:
+        """Prometheus metrics endpoint."""
+        metrics_output = get_metrics()
+        return web.Response(
+            body=metrics_output,
+            content_type=get_metrics_content_type()
+        )
 
     async def get_value(self, request: web.Request) -> web.Response:
         """

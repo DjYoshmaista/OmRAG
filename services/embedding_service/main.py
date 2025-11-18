@@ -9,22 +9,90 @@ import logging
 from typing import List, Union
 
 from aiohttp import web
-import structlog
-import numpy as np
-
-from config import load_config
-from embedder import Embedder, ONNXEmbedder
-
+# Import shared monitoring utilities
+import sys
+import os
+import time
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../shared/utils/python"))
+from shared.utils.python import (
+    configure_logging,
+    get_logger,
+    EventLogger,
+    get_metrics,
+    get_metrics_content_type,
+    set_service_info,
+    set_service_health,
+    # Metrics
+    HTTP_REQUESTS_TOTAL,
+    HTTP_REQUEST_DURATION_SECONDS,
+    HTTP_REQUESTS_IN_PROGRESS,
+)
 
 # Configure structured logging
-structlog.configure(
-    processors=[
-        structlog.processors.TimeStamper(fmt="iso"),
-        structlog.processors.add_log_level,
-        structlog.processors.JSONRenderer(),
-    ]
+configure_logging(
+    service_name="embedding",
+    log_level="INFO",
+    json_logs=True
 )
-logger = structlog.get_logger()
+
+logger = get_logger(__name__)
+event_logger = EventLogger("embedding")
+
+# Set service info
+set_service_info("embedding", "1.0.0", tier="ml")
+set_service_health("embedding", True)
+
+
+
+
+@web.middleware
+async def metrics_middleware(request, handler):
+    """Middleware to track HTTP request metrics."""
+    if request.path == "/metrics":
+        return await handler(request)
+
+    method = request.method
+    endpoint = request.path
+
+    HTTP_REQUESTS_IN_PROGRESS.labels(
+        service="embedding",
+        method=method,
+        endpoint=endpoint
+    ).inc()
+
+    start_time = time.time()
+    status = 500
+
+    try:
+        response = await handler(request)
+        status = response.status
+        return response
+    except Exception as e:
+        logger.error("request_failed", method=method, endpoint=endpoint, error=str(e))
+        raise
+    finally:
+        duration = time.time() - start_time
+
+        HTTP_REQUEST_DURATION_SECONDS.labels(
+            service="embedding",
+            method=method,
+            endpoint=endpoint
+        ).observe(duration)
+
+        HTTP_REQUESTS_TOTAL.labels(
+            service="embedding",
+            method=method,
+            endpoint=endpoint,
+            status=str(status)
+        ).inc()
+
+        HTTP_REQUESTS_IN_PROGRESS.labels(
+            service="embedding",
+            method=method,
+            endpoint=endpoint
+        ).dec()
+
+        logger.info("request_completed", method=method, endpoint=endpoint, status=status, duration=duration)
 
 
 class EmbeddingService:
@@ -45,12 +113,13 @@ class EmbeddingService:
                 self.config.cache,
             )
 
-        self.app = web.Application()
+        self.app = web.Application(middlewares=[metrics_middleware])
         self._setup_routes()
 
     def _setup_routes(self):
         """Setup HTTP routes."""
         self.app.router.add_get("/health", self.health_check)
+        self.app.router.add_get("/metrics", self.metrics)
         self.app.router.add_post("/embed", self.embed_text)
         self.app.router.add_post("/embed/batch", self.embed_batch)
         self.app.router.add_post("/similarity", self.compute_similarity)
@@ -65,6 +134,14 @@ class EmbeddingService:
             "version": "0.1.0",
             "model": self.config.model.name,
         })
+
+    async def metrics(self, request: web.Request) -> web.Response:
+        """Prometheus metrics endpoint."""
+        metrics_output = get_metrics()
+        return web.Response(
+            body=metrics_output,
+            content_type=get_metrics_content_type()
+        )
 
     async def embed_text(self, request: web.Request) -> web.Response:
         """Embed single or multiple texts."""

@@ -2050,6 +2050,659 @@ class SemanticMemory:
 
 ---
 
+### 10. Distillation Service (`services/distillation_service/`)
+
+**Language**: Python
+**Port**: 8009
+**Purpose**: Retrieval ranking and optimization.
+
+#### Complete documentation in Distillation Service README.
+
+---
+
+### 11. Meta-Planner Service (`services/meta_planner_service/`)
+
+**Language**: Python
+**Port**: 8010
+**Purpose**: LLM-powered plan generation with memory retrieval.
+
+#### Complete documentation in Meta-Planner Service README.
+
+---
+
+### 12. Executor Service (`services/executor_service/`)
+
+**Language**: Python
+**Port**: 8011
+**Purpose**: Tool-based plan execution with trajectory tracking.
+
+#### Complete documentation in Executor Service README.
+
+---
+
+### 13. Auth Service (`services/auth_service/`)
+
+**Language**: Python
+**Port**: 8013
+**Purpose**: JWT-based authentication and authorization for all O-RAG services.
+
+#### Architecture
+
+```
+┌─────────────────────────────────────────────────────────┐
+│              Auth Service (Port 8013)                    │
+│                                                          │
+│  ┌────────────────┐          ┌────────────────┐        │
+│  │   HTTP API     │          │  JWT Manager   │        │
+│  │                │◄────────►│                │        │
+│  │  - Register    │          │  - Create      │        │
+│  │  - Login       │          │  - Verify      │        │
+│  │  - Logout      │          │  - Blacklist   │        │
+│  │  - Refresh     │          └────────────────┘        │
+│  └────────────────┘                                     │
+│         │                                                │
+│         ▼                                                │
+│  ┌────────────────┐          ┌────────────────┐        │
+│  │  User Store    │◄────────►│ Password Mgr   │        │
+│  │                │          │                │        │
+│  │  - CRUD users  │          │  - Hash/verify │        │
+│  │  - Roles       │          │  - Strength    │        │
+│  │  - Redis       │          │  - Bcrypt      │        │
+│  └────────────────┘          └────────────────┘        │
+└─────────────┬────────────────────────────────────────────┘
+              │
+              ▼
+        ┌──────────┐
+        │  Redis   │
+        │  (DB 1)  │
+        │          │
+        │  Users   │
+        │  Tokens  │
+        └──────────┘
+```
+
+#### Key Components
+
+##### JWT Manager (`jwt_manager.py`)
+
+**Purpose**: Create, verify, and manage JWT tokens.
+
+**Token Types**:
+- **Access Token**: Short-lived (30 min), for API access
+- **Refresh Token**: Long-lived (7 days), for token renewal
+- **Service Token**: For service-to-service auth (24 hours)
+
+**Key Methods**:
+
+| Method | Parameters | Returns | Purpose |
+|--------|------------|---------|---------|
+| `create_access_token()` | user, expires_delta | str | Generate access token |
+| `create_refresh_token()` | user, expires_delta | str | Generate refresh token |
+| `create_token_pair()` | user | TokenPair | Generate both tokens |
+| `verify_token()` | token, expected_type | TokenPayload | Verify and decode token |
+| `blacklist_token()` | token | bool | Add token to blacklist |
+| `create_service_token()` | service_name | str | Create service token |
+
+**Token Payload Structure**:
+```python
+{
+    "sub": "user_id",           # Subject (user ID)
+    "username": "john_doe",     # Username
+    "roles": ["user", "admin"], # User roles
+    "exp": 1700140800,          # Expiration (Unix timestamp)
+    "iat": 1700139000,          # Issued at (Unix timestamp)
+    "jti": "uuid-...",          # JWT ID (unique identifier)
+    "token_type": "access"      # Token type
+}
+```
+
+**Example Usage**:
+```python
+from auth_service.jwt_manager import JWTManager
+from auth_service.config import get_config
+
+config = get_config()
+jwt_manager = JWTManager(config.jwt, redis_client)
+
+# Create tokens
+token_pair = jwt_manager.create_token_pair(user)
+print(f"Access token: {token_pair.access_token}")
+
+# Verify token
+payload = jwt_manager.verify_token(token, expected_type="access")
+if payload:
+    print(f"Valid token for user: {payload.username}")
+
+# Blacklist token (logout)
+success = jwt_manager.blacklist_token(token)
+```
+
+##### Password Manager (`password.py`)
+
+**Purpose**: Secure password hashing and validation.
+
+**Key Methods**:
+
+| Method | Parameters | Returns | Purpose |
+|--------|------------|---------|---------|
+| `hash_password()` | password | str | Hash password with bcrypt |
+| `verify_password()` | password, hash | bool | Verify password against hash |
+| `validate_password_strength()` | password | (bool, str) | Check password requirements |
+| `generate_secure_password()` | length | str | Generate random password |
+
+**Password Requirements** (configurable):
+- Minimum length: 8 characters
+- At least one uppercase letter
+- At least one lowercase letter
+- At least one digit
+- At least one special character (`!@#$%^&*(),.?":{}|<>`)
+- Bcrypt rounds: 12 (default)
+
+**Example Usage**:
+```python
+from auth_service.password import PasswordManager
+from auth_service.config import PasswordConfig
+
+password_manager = PasswordManager(PasswordConfig())
+
+# Validate password strength
+is_valid, error = password_manager.validate_password_strength("WeakPass")
+if not is_valid:
+    print(f"Password error: {error}")
+
+# Hash password
+password_hash = password_manager.hash_password("SecurePass123!")
+
+# Verify password
+is_correct = password_manager.verify_password("SecurePass123!", password_hash)
+```
+
+##### User Store (`user_store.py`)
+
+**Purpose**: Redis-backed user storage and management.
+
+**Key Methods**:
+
+| Method | Parameters | Returns | Purpose |
+|--------|------------|---------|---------|
+| `create_user()` | UserCreate | User | Create new user |
+| `get_user_by_id()` | user_id | User | Get user by ID |
+| `get_user_by_username()` | username | User | Get user by username |
+| `get_user_by_email()` | email | User | Get user by email |
+| `update_user()` | user | bool | Update user data |
+| `delete_user()` | user_id | bool | Delete user |
+| `update_last_login()` | user_id | bool | Update login timestamp |
+| `change_password()` | user_id, old, new | bool | Change user password |
+| `assign_roles()` | user_id, roles | bool | Assign user roles |
+| `list_users()` | limit, offset | List[UserResponse] | List all users |
+
+**User Model**:
+```python
+class User(BaseModel):
+    user_id: str
+    username: str
+    email: str
+    password_hash: str
+    full_name: Optional[str]
+    roles: List[str] = ["user"]
+    is_active: bool = True
+    is_superuser: bool = False
+    created_at: datetime
+    updated_at: datetime
+    last_login: Optional[datetime]
+```
+
+**Example Usage**:
+```python
+from auth_service.user_store import UserStore
+from auth_service.models import UserCreate
+
+user_store = UserStore(redis_client, password_manager)
+
+# Create user
+user_create = UserCreate(
+    username="john_doe",
+    email="john@example.com",
+    password="SecurePass123!",
+    full_name="John Doe"
+)
+user = await user_store.create_user(user_create)
+
+# Get user
+user = await user_store.get_user_by_username("john_doe")
+
+# Assign roles
+await user_store.assign_roles(user.user_id, ["user", "admin"])
+```
+
+#### API Endpoints
+
+##### Authentication Endpoints
+
+**POST /api/v1/auth/register** - Register new user
+```json
+Request:
+{
+  "username": "john_doe",
+  "email": "john@example.com",
+  "password": "SecurePass123!",
+  "full_name": "John Doe"
+}
+
+Response (201):
+{
+  "user": {
+    "user_id": "uuid-...",
+    "username": "john_doe",
+    "email": "john@example.com",
+    "full_name": "John Doe",
+    "roles": ["user"],
+    "is_active": true,
+    "created_at": "2025-11-16T12:00:00Z",
+    "last_login": null
+  },
+  "tokens": {
+    "access_token": "eyJhbGci...",
+    "refresh_token": "eyJhbGci...",
+    "token_type": "bearer",
+    "expires_in": 1800
+  }
+}
+```
+
+**POST /api/v1/auth/login** - Authenticate user
+```json
+Request:
+{
+  "username": "john_doe",
+  "password": "SecurePass123!"
+}
+
+Response (200):
+{
+  "user": {...},
+  "tokens": {...}
+}
+```
+
+**POST /api/v1/auth/logout** - Blacklist token
+```
+Headers: Authorization: Bearer <access_token>
+
+Response (200):
+{
+  "message": "Logged out successfully"
+}
+```
+
+**POST /api/v1/auth/refresh** - Refresh access token
+```json
+Request:
+{
+  "refresh_token": "eyJhbGci..."
+}
+
+Response (200):
+{
+  "access_token": "eyJhbGci...",
+  "refresh_token": "eyJhbGci...",
+  "token_type": "bearer",
+  "expires_in": 1800
+}
+```
+
+**POST /api/v1/auth/validate** - Validate token (for other services)
+```
+Headers: Authorization: Bearer <token>
+
+Response (200):
+{
+  "valid": true,
+  "user_id": "uuid-...",
+  "username": "john_doe",
+  "roles": ["user"],
+  "token_type": "access"
+}
+```
+
+##### User Management Endpoints
+
+**GET /api/v1/users/me** - Get current user
+```
+Headers: Authorization: Bearer <access_token>
+
+Response (200):
+{
+  "user_id": "uuid-...",
+  "username": "john_doe",
+  "email": "john@example.com",
+  "full_name": "John Doe",
+  "roles": ["user"],
+  "is_active": true,
+  "created_at": "2025-11-16T12:00:00Z",
+  "last_login": "2025-11-16T13:00:00Z"
+}
+```
+
+**POST /api/v1/users/me/password** - Change password
+```json
+Headers: Authorization: Bearer <access_token>
+
+Request:
+{
+  "current_password": "OldPass123!",
+  "new_password": "NewPass456!"
+}
+
+Response (200):
+{
+  "message": "Password changed successfully"
+}
+```
+
+##### Admin Endpoints
+
+**GET /api/v1/users** - List users (admin only)
+```
+Headers: Authorization: Bearer <admin_token>
+Query: ?limit=100&offset=0
+
+Response (200):
+{
+  "users": [{...}, {...}],
+  "total": 42,
+  "limit": 100,
+  "offset": 0
+}
+```
+
+**POST /api/v1/admin/users/{user_id}/roles** - Assign roles (admin only)
+```json
+Headers: Authorization: Bearer <admin_token>
+
+Request:
+{
+  "roles": ["user", "admin"]
+}
+
+Response (200):
+{
+  "message": "Roles assigned successfully"
+}
+```
+
+**DELETE /api/v1/admin/users/{user_id}** - Delete user (admin only)
+```
+Headers: Authorization: Bearer <admin_token>
+
+Response (200):
+{
+  "message": "User deleted successfully"
+}
+```
+
+##### Service-to-Service Auth
+
+**POST /api/v1/service/auth** - Get service token
+```json
+Request:
+{
+  "service_name": "episodic-memory",
+  "service_secret": "SERVICE_SECRET"
+}
+
+Response (200):
+{
+  "service_token": "eyJhbGci...",
+  "token_type": "service",
+  "expires_in": 86400
+}
+```
+
+#### Configuration
+
+Environment variables:
+
+```bash
+# Service
+AUTH_HOST=0.0.0.0
+AUTH_PORT=8013
+
+# JWT
+AUTH_JWT__SECRET_KEY=CHANGE_IN_PRODUCTION  # REQUIRED
+AUTH_JWT__ALGORITHM=HS256
+AUTH_JWT__ACCESS_TOKEN_EXPIRE_MINUTES=30
+AUTH_JWT__REFRESH_TOKEN_EXPIRE_DAYS=7
+
+# Redis
+AUTH_REDIS__HOST=redis
+AUTH_REDIS__PORT=6379
+AUTH_REDIS__DB=1
+
+# Password
+AUTH_PASSWORD__MIN_LENGTH=8
+AUTH_PASSWORD__REQUIRE_UPPERCASE=true
+AUTH_PASSWORD__REQUIRE_LOWERCASE=true
+AUTH_PASSWORD__REQUIRE_DIGIT=true
+AUTH_PASSWORD__REQUIRE_SPECIAL=true
+AUTH_PASSWORD__BCRYPT_ROUNDS=12
+
+# Features
+AUTH_ENABLE_REGISTRATION=true
+AUTH_ENABLE_REFRESH_TOKENS=true
+
+# Rate Limiting
+AUTH_RATE_LIMIT__ENABLED=true
+AUTH_RATE_LIMIT__LOGIN_ATTEMPTS_PER_MINUTE=5
+AUTH_RATE_LIMIT__REGISTRATION_PER_HOUR=3
+```
+
+#### Authentication Middleware
+
+The `shared/utils/python/auth_middleware.py` module provides middleware for protecting service endpoints.
+
+##### AuthMiddleware Class
+
+**Purpose**: aiohttp middleware to validate JWT tokens.
+
+**Usage**:
+```python
+from shared.utils.python import AuthMiddleware
+
+# Initialize
+auth_middleware = AuthMiddleware(auth_service_url="http://auth-service:8013")
+
+# Add to app
+app = web.Application(middlewares=[auth_middleware.middleware])
+```
+
+##### Decorators
+
+**@public** - Mark endpoint as public (no auth required):
+```python
+from shared.utils.python import public
+
+@public
+async def health(request: web.Request):
+    return web.json_response({"status": "ok"})
+```
+
+**@require_role** - Require specific role(s):
+```python
+from shared.utils.python import require_role
+
+@require_role("admin")
+async def delete_user(request: web.Request):
+    return web.json_response({"message": "Deleted"})
+
+@require_role("admin", "moderator")
+async def moderate_content(request: web.Request):
+    return web.json_response({"message": "Moderated"})
+```
+
+##### Helper Functions
+
+**get_current_user** - Get authenticated user from request:
+```python
+from shared.utils.python import get_current_user
+
+async def my_endpoint(request: web.Request):
+    user = get_current_user(request)
+    if user:
+        print(f"User: {user['username']}, Roles: {user['roles']}")
+```
+
+**has_role** - Check if user has specific role:
+```python
+from shared.utils.python import has_role
+
+async def my_endpoint(request: web.Request):
+    if has_role(request, "admin"):
+        # Admin-only logic
+        pass
+```
+
+#### Service-to-Service Authentication
+
+**ServiceAuth Class** - Manage service tokens:
+```python
+from shared.utils.python import ServiceAuth
+
+# Initialize
+service_auth = ServiceAuth(
+    service_name="episodic-memory",
+    service_secret=os.getenv("SERVICE_SECRET")
+)
+
+# Authenticate
+await service_auth.authenticate()
+
+# Use in requests
+headers = service_auth.get_auth_header()
+response = await client.get(
+    "http://other-service/api/...",
+    headers=headers
+)
+```
+
+#### Security Considerations
+
+1. **JWT Secret**: Always use a strong, random secret key in production
+2. **HTTPS**: Always use HTTPS to protect tokens in transit
+3. **Token Expiration**: Short-lived access tokens with longer refresh tokens
+4. **Password Hashing**: Bcrypt with 12 rounds (configurable)
+5. **Token Blacklist**: Logout invalidates tokens via Redis
+6. **Rate Limiting**: Protect against brute force attacks
+7. **Service Secrets**: Store service secrets securely
+
+#### Monitoring
+
+The Auth Service includes comprehensive monitoring:
+
+**Metrics**:
+- `http_requests_total{service="auth-service",...}` - Request counts
+- `http_request_duration_seconds{service="auth-service",...}` - Latency
+- `service_up{service="auth-service"}` - Health status
+
+**Structured Logging**:
+- All events in JSON format
+- Security events (failed logins, password changes)
+- Actionable events for critical security issues
+
+**Actionable Events**:
+```json
+{
+  "event": "login_failed",
+  "category": "security",
+  "actionable": true,
+  "severity": "medium",
+  "user_id": "...",
+  "reason": "invalid_password"
+}
+```
+
+Retrieve via Monitoring Aggregator:
+```bash
+curl "http://localhost:8012/api/v1/events/actionable?window_minutes=60"
+```
+
+#### Integration with Services
+
+Other services can protect endpoints by using the authentication middleware:
+
+```python
+from aiohttp import web
+from shared.utils.python import (
+    AuthMiddleware,
+    public,
+    require_role,
+    get_current_user
+)
+
+# Initialize middleware
+auth_middleware = AuthMiddleware()
+
+# Create app with middleware
+app = web.Application(middlewares=[auth_middleware.middleware])
+
+class EpisodicMemoryService:
+    def _setup_routes(self):
+        # Public endpoint
+        self.app.router.add_get('/health', self.health)
+
+        # Protected endpoints (auth required by default)
+        self.app.router.add_post('/api/v1/episodes', self.store_episode)
+        self.app.router.add_get('/api/v1/episodes/{id}', self.get_episode)
+
+        # Admin-only endpoint
+        self.app.router.add_delete('/api/v1/episodes/{id}', self.delete_episode)
+
+    @public
+    async def health(self, request):
+        return web.json_response({"status": "ok"})
+
+    async def store_episode(self, request):
+        # Auth middleware provides user info
+        user_id = request['user_id']
+        username = request['username']
+        roles = request['roles']
+
+        # Store episode with user attribution
+        episode = await request.json()
+        episode['user_id'] = user_id
+        # ...
+
+    @require_role("admin")
+    async def delete_episode(self, request):
+        # Only admins can delete
+        episode_id = request.match_info['id']
+        # ...
+```
+
+#### Testing
+
+**Unit Tests**: Password hashing, JWT creation/verification, user CRUD
+**Integration Tests**: Complete auth flows, token management, role-based access
+**System Tests**: Multi-service authentication, concurrent users
+
+See `services/auth_service/tests/` and `tests/integration/test_auth_*.py`.
+
+#### Complete Documentation
+
+See `services/auth_service/README.md` for complete API reference, examples, and troubleshooting.
+
+---
+
+### 14. Monitoring Aggregator Service (`services/monitoring_aggregator_service/`)
+
+**Language**: Python
+**Port**: 8012
+**Purpose**: Hierarchical monitoring data aggregation and query API.
+
+#### Complete documentation in Monitoring Aggregator Service README.
+
+---
+
 ## Infrastructure
 
 ### Docker Compose

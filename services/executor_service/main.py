@@ -4,26 +4,90 @@ Executor Service
 HTTP service for executing plans and tracking execution trajectories.
 """
 
-import structlog
-from aiohttp import web
-from dataclasses import asdict
+# Import shared monitoring utilities
+import sys
 import os
-from pathlib import Path
-
-from config import config
-from executor import PlanExecutor
-from tools import create_tool_registry
-
-# Configure structured logging
-structlog.configure(
-    processors=[
-        structlog.processors.add_log_level,
-        structlog.processors.TimeStamper(fmt="iso"),
-        structlog.dev.ConsoleRenderer()
-    ]
+import time
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../shared/utils/python"))
+from shared.utils.python import (
+    configure_logging,
+    get_logger,
+    EventLogger,
+    get_metrics,
+    get_metrics_content_type,
+    set_service_info,
+    set_service_health,
+    # Metrics
+    HTTP_REQUESTS_TOTAL,
+    HTTP_REQUEST_DURATION_SECONDS,
+    HTTP_REQUESTS_IN_PROGRESS,
 )
 
-logger = structlog.get_logger()
+# Configure structured logging
+configure_logging(
+    service_name="executor",
+    log_level="INFO",
+    json_logs=True
+)
+
+logger = get_logger(__name__)
+event_logger = EventLogger("executor")
+
+# Set service info
+set_service_info("executor", "1.0.0", tier="orchestration")
+set_service_health("executor", True)
+
+
+
+
+@web.middleware
+async def metrics_middleware(request, handler):
+    """Middleware to track HTTP request metrics."""
+    if request.path == "/metrics":
+        return await handler(request)
+
+    method = request.method
+    endpoint = request.path
+
+    HTTP_REQUESTS_IN_PROGRESS.labels(
+        service="executor",
+        method=method,
+        endpoint=endpoint
+    ).inc()
+
+    start_time = time.time()
+    status = 500
+
+    try:
+        response = await handler(request)
+        status = response.status
+        return response
+    except Exception as e:
+        logger.error("request_failed", method=method, endpoint=endpoint, error=str(e))
+        raise
+    finally:
+        duration = time.time() - start_time
+
+        HTTP_REQUEST_DURATION_SECONDS.labels(
+            service="executor",
+            method=method,
+            endpoint=endpoint
+        ).observe(duration)
+
+        HTTP_REQUESTS_TOTAL.labels(
+            service="executor",
+            method=method,
+            endpoint=endpoint,
+            status=str(status)
+        ).inc()
+
+        HTTP_REQUESTS_IN_PROGRESS.labels(
+            service="executor",
+            method=method,
+            endpoint=endpoint
+        ).dec()
+
+        logger.info("request_completed", method=method, endpoint=endpoint, status=status, duration=duration)
 
 
 class ExecutorService:
@@ -38,12 +102,13 @@ class ExecutorService:
         self.tool_registry = create_tool_registry(config)
         self.executor = PlanExecutor(config, self.tool_registry)
 
-        self.app = web.Application()
+        self.app = web.Application(middlewares=[metrics_middleware])
         self._setup_routes()
 
     def _setup_routes(self):
         """Configure HTTP routes."""
         self.app.router.add_get("/health", self.health_check)
+        self.app.router.add_get("/metrics", self.metrics)
         self.app.router.add_get("/config", self.get_config)
         self.app.router.add_get("/tools", self.list_tools)
         self.app.router.add_post("/execute", self.execute_plan)
@@ -66,6 +131,14 @@ class ExecutorService:
                 "parallel_execution": config.execution.parallel_execution
             }
         })
+
+    async def metrics(self, request: web.Request) -> web.Response:
+        """Prometheus metrics endpoint."""
+        metrics_output = get_metrics()
+        return web.Response(
+            body=metrics_output,
+            content_type=get_metrics_content_type()
+        )
 
     async def get_config(self, request: web.Request) -> web.Response:
         """Get service configuration."""

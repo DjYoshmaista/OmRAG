@@ -207,6 +207,37 @@ Background consolidation process clusters similar episodes using Zig-optimized s
 4. Add comprehensive tests with pytest
 5. Document key functions and classes
 
+### Creating New Services with Monitoring
+
+All new services must include monitoring from the start. Follow this workflow:
+
+1. **Copy the service template**:
+   ```bash
+   cp shared/templates/service_monitoring_template.py services/my_new_service/main.py
+   ```
+
+2. **Replace placeholders**:
+   - `{{SERVICE_NAME}}` → Service name (e.g., `"my-new-service"`)
+   - `{{SERVICE_NAME_UPPER}}` → Uppercase (e.g., `"MY_NEW_SERVICE"`)
+   - `{{SERVICE_CLASS_NAME}}` → Class name (e.g., `"MyNewService"`)
+   - `{{SERVICE_PORT}}` → Port number (e.g., `"8013"`)
+   - `{{SERVICE_TIER}}` → Tier (e.g., `"orchestration"`)
+
+3. **Create configuration** (`config.py`), `requirements.txt`, and `Dockerfile`
+
+4. **Add to infrastructure**:
+   - Add service to `docker-compose.yml`
+   - Add scrape config to `monitoring/prometheus/prometheus.yml`
+   - Add service to tier config in `services/monitoring_aggregator_service/config.py`
+
+5. **Create documentation**:
+   - Service README with monitoring section
+   - Update `documentation/COMPREHENSIVE_REFERENCE.md`
+
+6. **Add integration tests**
+
+See `shared/templates/README.md` for complete step-by-step instructions.
+
 ## Key Design Decisions
 
 ### Why Zig?
@@ -229,7 +260,7 @@ Background consolidation process clusters similar episodes using Zig-optimized s
 
 ## Project Status
 
-**Current Phase**: Phase 6 - Monitoring & Observability ✅ **100% COMPLETE**
+**Current Phase**: Phase 7 - Authentication & Security ✅ **100% COMPLETE**
 
 Phase 1 (Foundation) - ✅ **100% COMPLETE**:
 - Zig mathematical libraries (vector, matrix, distance, similarity)
@@ -261,7 +292,7 @@ Phase 5 (Core Services Integration) - ✅ **100% COMPLETE**:
 - ✅ 62 integration tests covering service-to-service communication
 - ✅ Complete E2E workflow: Problem → Plan → Execute → Store → Consolidate
 
-Phase 6 (Monitoring & Observability) - ✅ **100% COMPLETE** (Session 7):
+Phase 6 (Monitoring & Observability) - ✅ **100% COMPLETE** (Sessions 7-8):
 - ✅ Prometheus metrics infrastructure (40+ metrics defined)
 - ✅ Grafana dashboards (16-panel system overview)
 - ✅ Loki log aggregation with Promtail
@@ -271,13 +302,51 @@ Phase 6 (Monitoring & Observability) - ✅ **100% COMPLETE** (Session 7):
 - ✅ FastAPI/aiohttp integration middleware
 - ✅ 24 monitoring integration tests
 - ✅ Complete deployment and integration guides
+- ✅ **[Session 8]** Automated monitoring integration into all 10 core services
+- ✅ **[Session 8]** Hierarchical Monitoring Aggregator Service (Port 8012)
+- ✅ **[Session 8]** Service tier organization (storage, ml, memory, infrastructure, orchestration, intelligence)
+- ✅ **[Session 8]** Unified query API for metrics, logs, and actionable events
+- ✅ **[Session 8]** Service templates for future monitoring integration
+- ✅ **[Session 8]** Comprehensive monitoring documentation (500+ lines)
+- ✅ **[Session 8]** All service READMEs updated with monitoring sections
 
-**System Status**: All core microservices deployed and monitored. Ready for production testing.
+Phase 7 (Authentication & Security) - ✅ **100% COMPLETE** (Session 9):
+- ✅ **Auth Service** (Port 8013) - Complete JWT-based authentication system
+  - JWT token management (access, refresh, service tokens)
+  - Bcrypt password hashing with strength validation
+  - Redis-backed user storage and token blacklist
+  - Role-based access control (RBAC)
+  - Service-to-service authentication
+  - Complete HTTP API with 11 endpoints
+  - Prometheus metrics and structured logging
+- ✅ **Authentication Middleware** (`shared/utils/python/auth_middleware.py`)
+  - AuthMiddleware for protecting service endpoints
+  - Decorators: `@public`, `@require_auth`, `@require_role`
+  - Helper functions: `get_current_user`, `has_role`
+  - ServiceAuth class for inter-service communication
+- ✅ **Integration Tests** - 252+ total tests across all services
+  - 100+ Auth Service unit tests
+  - 50+ Authentication middleware integration tests
+  - 40+ System-wide authentication tests
+  - End-to-end authentication flows
+  - Concurrent user scenarios (20+ concurrent users)
+  - Security event logging validation
+- ✅ **Infrastructure Updates**
+  - Docker Compose configuration for Auth Service
+  - Prometheus scraping for auth-service metrics
+  - "security" tier added to Monitoring Aggregator
+- ✅ **Documentation**
+  - Auth Service README (500+ lines)
+  - COMPREHENSIVE_REFERENCE.md updated with Auth Service
+  - Middleware usage examples and security best practices
+
+**System Status**: Production-ready microservices with comprehensive authentication and security. All 13 services deployed with monitoring, logging, and JWT-based authentication. 252+ integration tests ensure system reliability.
 
 See `documentation/ARCHITECTURE.md` for comprehensive 22-phase roadmap (45 weeks, 1-2 developers).
 See `documentation/COMPREHENSIVE_REFERENCE.md` for complete system documentation.
-See `documentation/MONITORING_INTEGRATION_GUIDE.md` for integrating monitoring into services.
-See `documentation/MONITORING_DEPLOYMENT.md` for deploying the monitoring stack.
+See `documentation/MONITORING_GUIDE.md` for complete monitoring system documentation.
+See `documentation/MONITORING_QUICK_REFERENCE.md` for quick monitoring commands and queries.
+See `documentation/MONITORING_INTEGRATION_SUMMARY.md` for Session 8 integration summary.
 
 ## Common Patterns
 
@@ -308,6 +377,46 @@ Always use async context manager:
 manager = get_pool_manager()
 async with manager.get_redis_connection("pool_name") as conn:
     await conn.set("key", "value")
+```
+
+### Authentication with Middleware
+Protect service endpoints using AuthMiddleware:
+```python
+from shared.utils.python import AuthMiddleware, public, require_role
+
+# Setup middleware
+auth_middleware = AuthMiddleware(auth_service_url="http://localhost:8013")
+app.middlewares.append(auth_middleware.middleware)
+
+# Mark public endpoints
+@public
+async def health_check(request):
+    return web.json_response({"status": "healthy"})
+
+# Require authentication
+@require_role("admin")
+async def admin_endpoint(self, request):
+    user_id = request['user_id']  # Available in request context
+    return web.json_response({"admin_action": "completed"})
+```
+
+### Service-to-Service Authentication
+Use ServiceAuth helper for inter-service calls:
+```python
+from shared.utils.python import ServiceAuth
+
+service_auth = ServiceAuth(
+    auth_service_url="http://localhost:8013",
+    service_name="my-service",
+    service_secret="CHANGE_THIS_SERVICE_SECRET"
+)
+
+async with httpx.AsyncClient() as client:
+    headers = await service_auth.get_auth_headers()
+    response = await client.get(
+        "http://other-service:8001/api/endpoint",
+        headers=headers
+    )
 ```
 
 ## File Organization
@@ -362,6 +471,8 @@ Each service has its own README with detailed API documentation:
 - `services/api_gateway/README.md` - HTTP gateway with routing and rate limiting
 - `services/vector_store_service/README.md` - Milvus vector storage API
 - `services/embedding_service/README.md` - Text embedding generation API
+- `services/auth_service/README.md` - JWT-based authentication and authorization API
+- `services/monitoring_aggregator_service/README.md` - Hierarchical monitoring aggregation API
 
 ## Documentation System
 

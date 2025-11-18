@@ -94,6 +94,16 @@ from .fastapi_integration import (
     add_health_endpoint,
 )
 
+from .auth_middleware import (
+    AuthMiddleware,
+    public,
+    require_auth,
+    require_role,
+    get_current_user,
+    has_role,
+    ServiceAuth,
+)
+
 __all__ = [
     # Connection Pool
     "ConnectionPoolManager",
@@ -176,4 +186,13 @@ __all__ = [
     "StructlogMiddleware",
     "setup_monitoring",
     "add_health_endpoint",
+
+    # Authentication
+    "AuthMiddleware",
+    "public",
+    "require_auth",
+    "require_role",
+    "get_current_user",
+    "has_role",
+    "ServiceAuth",
 ]

@@ -145,6 +145,111 @@ The service will use Zig-optimized operations for:
 - **pydantic**: Configuration validation
 - **structlog**: Structured logging
 
+## Monitoring
+
+The Vector Store Service includes comprehensive monitoring integration.
+
+### Metrics Endpoint
+
+```http
+GET /metrics
+```
+
+Exposes Prometheus-formatted metrics including:
+
+**Standard HTTP Metrics**:
+- `http_requests_total{service="vector-store",method,endpoint,status}` - Total requests
+- `http_request_duration_seconds{service="vector-store",method,endpoint}` - Request latency histogram
+- `http_requests_in_progress{service="vector-store",method,endpoint}` - In-progress requests
+
+**Service Health**:
+- `service_up{service="vector-store"}` - Health status (1=healthy, 0=unhealthy)
+- `service_info{service="vector-store",version="1.0.0",tier="storage"}` - Service metadata
+
+### Structured Logging
+
+All logs are emitted in JSON format using `structlog`:
+
+```json
+{
+  "timestamp": "2025-11-16T12:00:00.123456Z",
+  "level": "INFO",
+  "service": "vector-store",
+  "event": "request_processed",
+  "endpoint": "/api/v1/endpoint",
+  "duration": 0.045,
+  "success": true
+}
+```
+
+### Actionable Events
+
+Critical events are logged with `actionable=true` for automated response triggers:
+
+```json
+{
+  "timestamp": "2025-11-16T12:00:00.123456Z",
+  "level": "ERROR",
+  "service": "vector-store",
+  "event": "critical_error",
+  "category": "error",
+  "actionable": true,
+  "severity": "high"
+}
+```
+
+Retrieve via Monitoring Aggregator:
+```bash
+curl "http://localhost:8012/api/v1/events/actionable?window_minutes=60"
+```
+
+### Viewing Metrics
+
+**Prometheus**: `http://localhost:9090`
+```promql
+# Request rate
+rate(http_requests_total{service="vector-store"}[5m])
+
+# Error rate
+rate(http_requests_total{service="vector-store",status=~"5.."}[5m])
+
+# 95th percentile latency
+histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{service="vector-store"}[5m]))
+```
+
+**Grafana**: `http://localhost:3000` (admin/admin)
+- Pre-configured dashboard for Vector Store Service
+- Storage tier overview dashboard
+- System-wide overview
+
+**Monitoring Aggregator**: `http://localhost:8012`
+```bash
+# Get vector-store metrics
+curl http://localhost:8012/api/v1/services/vector-store
+
+# Get storage tier overview
+curl http://localhost:8012/api/v1/tiers/storage
+```
+
+### Log Queries
+
+**Loki/Grafana**: Query logs with LogQL
+```logql
+# All vector-store logs
+{service="vector-store"}
+
+# Error logs only
+{service="vector-store"} | json | level="ERROR"
+
+# Specific events
+{service="vector-store"} | json | event="request_processed"
+
+# Average latency
+avg_over_time({service="vector-store"} | json | unwrap duration [5m])
+```
+
+See `documentation/MONITORING_GUIDE.md` for comprehensive monitoring documentation.
+
 ## Future Enhancements
 
 - [ ] Zig bindings integration for performance

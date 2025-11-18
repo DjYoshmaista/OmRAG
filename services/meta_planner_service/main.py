@@ -5,24 +5,90 @@ HTTP service for generating execution plans using retrieved episodes and princip
 Integrates LLM-based planning with memory retrieval and plan grounding.
 """
 
-import structlog
-from aiohttp import web
-from dataclasses import asdict
-from typing import Optional
-
-from config import config
-from planner import MetaPlanner
-
-# Configure structured logging
-structlog.configure(
-    processors=[
-        structlog.processors.add_log_level,
-        structlog.processors.TimeStamper(fmt="iso"),
-        structlog.dev.ConsoleRenderer()
-    ]
+# Import shared monitoring utilities
+import sys
+import os
+import time
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../shared/utils/python"))
+from shared.utils.python import (
+    configure_logging,
+    get_logger,
+    EventLogger,
+    get_metrics,
+    get_metrics_content_type,
+    set_service_info,
+    set_service_health,
+    # Metrics
+    HTTP_REQUESTS_TOTAL,
+    HTTP_REQUEST_DURATION_SECONDS,
+    HTTP_REQUESTS_IN_PROGRESS,
 )
 
-logger = structlog.get_logger()
+# Configure structured logging
+configure_logging(
+    service_name="meta-planner",
+    log_level="INFO",
+    json_logs=True
+)
+
+logger = get_logger(__name__)
+event_logger = EventLogger("meta-planner")
+
+# Set service info
+set_service_info("meta-planner", "1.0.0", tier="orchestration")
+set_service_health("meta-planner", True)
+
+
+
+
+@web.middleware
+async def metrics_middleware(request, handler):
+    """Middleware to track HTTP request metrics."""
+    if request.path == "/metrics":
+        return await handler(request)
+
+    method = request.method
+    endpoint = request.path
+
+    HTTP_REQUESTS_IN_PROGRESS.labels(
+        service="meta-planner",
+        method=method,
+        endpoint=endpoint
+    ).inc()
+
+    start_time = time.time()
+    status = 500
+
+    try:
+        response = await handler(request)
+        status = response.status
+        return response
+    except Exception as e:
+        logger.error("request_failed", method=method, endpoint=endpoint, error=str(e))
+        raise
+    finally:
+        duration = time.time() - start_time
+
+        HTTP_REQUEST_DURATION_SECONDS.labels(
+            service="meta-planner",
+            method=method,
+            endpoint=endpoint
+        ).observe(duration)
+
+        HTTP_REQUESTS_TOTAL.labels(
+            service="meta-planner",
+            method=method,
+            endpoint=endpoint,
+            status=str(status)
+        ).inc()
+
+        HTTP_REQUESTS_IN_PROGRESS.labels(
+            service="meta-planner",
+            method=method,
+            endpoint=endpoint
+        ).dec()
+
+        logger.info("request_completed", method=method, endpoint=endpoint, status=status, duration=duration)
 
 
 class MetaPlannerService:
@@ -30,12 +96,13 @@ class MetaPlannerService:
 
     def __init__(self):
         self.planner = MetaPlanner(config)
-        self.app = web.Application()
+        self.app = web.Application(middlewares=[metrics_middleware])
         self._setup_routes()
 
     def _setup_routes(self):
         """Configure HTTP routes."""
         self.app.router.add_get("/health", self.health_check)
+        self.app.router.add_get("/metrics", self.metrics)
         self.app.router.add_get("/config", self.get_config)
         self.app.router.add_post("/plan", self.create_plan)
         self.app.router.add_post("/plan/validate", self.validate_plan)
@@ -54,6 +121,14 @@ class MetaPlannerService:
             },
             "grounding_enabled": config.planning.grounding_enabled
         })
+
+    async def metrics(self, request: web.Request) -> web.Response:
+        """Prometheus metrics endpoint."""
+        metrics_output = get_metrics()
+        return web.Response(
+            body=metrics_output,
+            content_type=get_metrics_content_type()
+        )
 
     async def get_config(self, request: web.Request) -> web.Response:
         """Get service configuration."""

@@ -719,6 +719,111 @@ Or service will auto-fit on first request.
 
 ---
 
+## Monitoring
+
+The Distillation Service includes comprehensive monitoring integration.
+
+### Metrics Endpoint
+
+```http
+GET /metrics
+```
+
+Exposes Prometheus-formatted metrics including:
+
+**Standard HTTP Metrics**:
+- `http_requests_total{service="distillation",method,endpoint,status}` - Total requests
+- `http_request_duration_seconds{service="distillation",method,endpoint}` - Request latency histogram
+- `http_requests_in_progress{service="distillation",method,endpoint}` - In-progress requests
+
+**Service Health**:
+- `service_up{service="distillation"}` - Health status (1=healthy, 0=unhealthy)
+- `service_info{service="distillation",version="1.0.0",tier="intelligence"}` - Service metadata
+
+### Structured Logging
+
+All logs are emitted in JSON format using `structlog`:
+
+```json
+{
+  "timestamp": "2025-11-16T12:00:00.123456Z",
+  "level": "INFO",
+  "service": "distillation",
+  "event": "request_processed",
+  "endpoint": "/api/v1/endpoint",
+  "duration": 0.045,
+  "success": true
+}
+```
+
+### Actionable Events
+
+Critical events are logged with `actionable=true` for automated response triggers:
+
+```json
+{
+  "timestamp": "2025-11-16T12:00:00.123456Z",
+  "level": "ERROR",
+  "service": "distillation",
+  "event": "critical_error",
+  "category": "error",
+  "actionable": true,
+  "severity": "high"
+}
+```
+
+Retrieve via Monitoring Aggregator:
+```bash
+curl "http://localhost:8012/api/v1/events/actionable?window_minutes=60"
+```
+
+### Viewing Metrics
+
+**Prometheus**: `http://localhost:9090`
+```promql
+# Request rate
+rate(http_requests_total{service="distillation"}[5m])
+
+# Error rate
+rate(http_requests_total{service="distillation",status=~"5.."}[5m])
+
+# 95th percentile latency
+histogram_quantile(0.95, rate(http_request_duration_seconds_bucket{service="distillation"}[5m]))
+```
+
+**Grafana**: `http://localhost:3000` (admin/admin)
+- Pre-configured dashboard for Distillation Service
+- Intelligence tier overview dashboard
+- System-wide overview
+
+**Monitoring Aggregator**: `http://localhost:8012`
+```bash
+# Get distillation metrics
+curl http://localhost:8012/api/v1/services/distillation
+
+# Get intelligence tier overview
+curl http://localhost:8012/api/v1/tiers/intelligence
+```
+
+### Log Queries
+
+**Loki/Grafana**: Query logs with LogQL
+```logql
+# All distillation logs
+{service="distillation"}
+
+# Error logs only
+{service="distillation"} | json | level="ERROR"
+
+# Specific events
+{service="distillation"} | json | event="request_processed"
+
+# Average latency
+avg_over_time({service="distillation"} | json | unwrap duration [5m])
+```
+
+See `documentation/MONITORING_GUIDE.md` for comprehensive monitoring documentation.
+
 ## Future Enhancements
 
 - [ ] **Learning-to-Rank**: Train custom ranking models
