@@ -13,7 +13,7 @@ from datetime import datetime
 import structlog
 import httpx
 
-from config import ServiceConfig
+from .config import ServiceConfig
 from tools import ToolRegistry, ToolResult
 
 logger = structlog.get_logger()

@@ -16,7 +16,7 @@ class MilvusConfig(BaseSettings):
         env_file_encoding="utf-8",
     )
 
-    host: str = Field(default="localhost", description="Milvus host")
+    host: str = Field(default="milvus", description="Milvus host")
     port: int = Field(default=19530, description="Milvus port")
     user: Optional[str] = Field(default=None, description="Milvus username")
     password: Optional[str] = Field(default=None, description="Milvus password")

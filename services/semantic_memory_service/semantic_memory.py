@@ -25,7 +25,7 @@ from pymilvus import (
 )
 from sentence_transformers import SentenceTransformer
 
-from config import ServiceConfig
+from .config import ServiceConfig
 
 # Import Protocol Buffer Principle schema
 from shared.schemas.python.principle_pb2 import Principle

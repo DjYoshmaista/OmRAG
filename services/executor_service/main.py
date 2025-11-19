@@ -6,8 +6,8 @@ HTTP service for executing plans and tracking execution trajectories.
 from pathlib import Path
 import time
 from aiohttp import web
-from config import load_config
-from executor import PlanExecutor
+from .config import load_config
+from .executor import PlanExecutor
 
 config = load_config()
 from tools import create_tool_registry

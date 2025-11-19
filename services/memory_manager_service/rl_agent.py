@@ -18,7 +18,7 @@ import torch
 from stable_baselines3 import PPO
 from stable_baselines3.common.callbacks import BaseCallback
 
-from config import RLConfig
+from .config import RLConfig
 
 
 logger = logging.getLogger(__name__)

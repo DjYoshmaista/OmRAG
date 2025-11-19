@@ -7,7 +7,7 @@ Uses bcrypt for secure password hashing.
 import bcrypt
 import re
 from typing import Tuple
-from config import PasswordConfig
+from .config import PasswordConfig
 
 
 class PasswordManager:

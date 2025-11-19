@@ -24,7 +24,7 @@ from pymilvus import (
     utility,
 )
 from sentence_transformers import SentenceTransformer
-from config import ServiceConfig
+from .config import ServiceConfig
 # Import Protocol Buffer Episode schema
 from shared.schemas.python.episode_pb2 import Episode, EpisodeFilter
 

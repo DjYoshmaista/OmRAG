@@ -16,7 +16,7 @@ import numpy as np
 import torch
 from sentence_transformers import SentenceTransformer
 
-from config import ModelConfig, CacheConfig
+from .config import ModelConfig, CacheConfig
 
 
 logger = logging.getLogger(__name__)

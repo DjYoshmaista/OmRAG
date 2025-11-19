@@ -12,8 +12,8 @@ from aiohttp import web
 # Import shared monitoring utilities
 
 import time
-from config import load_config
-from embedder import Embedder
+from .config import load_config
+from .embedder import Embedder
 from shared.utils.python import (
     configure_logging,
     get_logger,

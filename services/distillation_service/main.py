@@ -7,9 +7,9 @@ Provides HTTP API for retrieval ranking and optimization.
 from typing import Any, Dict, Optional
 from aiohttp import web
 # Import shared monitoring utilities
-from config import load_config
+from .config import load_config
 import time
-from distiller import Distiller
+from .distiller import Distiller
 from shared.utils.python import (
     configure_logging,
     get_logger,

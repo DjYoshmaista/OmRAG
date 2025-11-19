@@ -23,8 +23,8 @@ from shared.utils.python import (
     HTTP_REQUEST_DURATION_SECONDS,
     HTTP_REQUESTS_IN_PROGRESS,
 )
-from config import load_config
-from cache import MultiLayerCache
+from .config import load_config
+from .cache import MultiLayerCache
 
 # Configure structured logging
 configure_logging(

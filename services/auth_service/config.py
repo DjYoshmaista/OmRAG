@@ -45,7 +45,7 @@ class RedisConfig(BaseSettings):
         env_file_encoding="utf-8",
     )
 
-    host: str = Field(default="localhost", description="Redis host")
+    host: str = Field(default="redis", description="Redis host")
     port: int = Field(default=6379, description="Redis port")
     db: int = Field(default=1, description="Redis database number (use 1 for auth)")
     password: Optional[str] = Field(default=None, description="Redis password")

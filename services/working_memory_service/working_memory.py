@@ -18,7 +18,7 @@ import time
 import redis.asyncio as redis
 import msgpack
 
-from config import ServiceConfig
+from .config import ServiceConfig
 
 
 logger = logging.getLogger(__name__)

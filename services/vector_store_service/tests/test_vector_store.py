@@ -6,12 +6,8 @@ import pytest
 import numpy as np
 from unittest.mock import Mock, AsyncMock, patch
 
-import sys
-import os
-sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
-
-from config import MilvusConfig
-from vector_store import VectorStore, SearchResult
+from ..config import MilvusConfig
+from ..vector_store import VectorStore, SearchResult
 
 
 @pytest.fixture
@@ -53,7 +49,7 @@ class TestVectorStore:
         assert result.metadata["key"] == "value"
         assert result.vector is None
 
-    @patch('vector_store.connections')
+    @patch('services.vector_store_service.vector_store.connections')
     @pytest.mark.asyncio
     async def test_connect(self, mock_connections, vector_store):
         """Test connection to Milvus."""
@@ -68,7 +64,7 @@ class TestVectorStore:
             timeout=10.0,
         )
 
-    @patch('vector_store.connections')
+    @patch('services.vector_store_service.vector_store.connections')
     @pytest.mark.asyncio
     async def test_disconnect(self, mock_connections, vector_store):
         """Test disconnection from Milvus."""
@@ -78,7 +74,7 @@ class TestVectorStore:
 
     def test_list_collections(self, vector_store):
         """Test listing collections."""
-        with patch('vector_store.utility.list_collections') as mock_list:
+        with patch('services.vector_store_service.vector_store.utility.list_collections') as mock_list:
             mock_list.return_value = ["collection1", "collection2"]
 
             collections = vector_store.list_collections()

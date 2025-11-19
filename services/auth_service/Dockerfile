@@ -33,13 +33,14 @@ COPY --from=builder /opt/venv /opt/venv
 # Set environment variables
 ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONUNBUFFERED=1 \
-    PYTHONDONTWRITEBYTECODE=1
+    PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONPATH="${PYTHONPATH}:/app"
 
 # Copy application code
 COPY services/auth_service/config.py services/auth_service/models.py services/auth_service/password.py services/auth_service/jwt_manager.py services/auth_service/user_store.py services/auth_service/main.py ./
 
-# Copy shared utilities
-COPY shared/utils/python /app/shared/utils/python
+# Copy shared code
+COPY shared /app/shared
 
 # Create non-root user
 RUN useradd -m -u 1000 authuser && \

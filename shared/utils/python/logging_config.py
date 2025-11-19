@@ -10,6 +10,7 @@ import logging
 import sys
 from typing import Optional, Dict, Any
 from datetime import datetime
+import json
 
 
 def configure_logging(
@@ -55,7 +56,7 @@ def configure_logging(
     if json_logs:
         # JSON output for production (Loki/Grafana)
         processors = shared_processors + [
-            structlog.processors.JSONRenderer()
+            structlog.processors.JSONRenderer(serializer=json.dumps)
         ]
     else:
         # Console output for development

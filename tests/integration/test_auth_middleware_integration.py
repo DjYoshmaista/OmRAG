@@ -5,6 +5,7 @@ Tests authentication and authorization across different services.
 """
 
 import pytest
+import pytest_asyncio
 import httpx
 import asyncio
 
@@ -15,7 +16,7 @@ def auth_service_url():
     return "http://localhost:8013"
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def authenticated_user(auth_service_url):
     """Create and authenticate a test user."""
     async with httpx.AsyncClient() as client:
@@ -38,7 +39,7 @@ async def authenticated_user(auth_service_url):
         return None
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def admin_user(auth_service_url):
     """Create and authenticate an admin user."""
     async with httpx.AsyncClient() as client:

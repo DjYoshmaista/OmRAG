@@ -9,8 +9,8 @@ from celery import Celery, Task
 from celery.schedules import crontab
 import structlog
 
-from config import load_config
-from consolidator import Consolidator
+from .config import load_config
+from .consolidator import Consolidator
 
 
 logger = structlog.get_logger()

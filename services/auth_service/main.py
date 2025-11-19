@@ -6,8 +6,17 @@ Provides JWT-based authentication, user management, and service-to-service auth.
 
 from aiohttp import web
 import time
-import redis
+import redis.asyncio as redis
+import traceback
+import json
+from datetime import datetime
 from typing import Optional
+
+def json_datetime_serializer(obj):
+    """JSON serializer for objects not serializable by default json code"""
+    if isinstance(obj, datetime):
+        return obj.isoformat()
+    raise TypeError(f"Object of type {obj.__class__.__name__} is not JSON serializable")
 
 # Import shared monitoring utilities
 from shared.utils.python import (
@@ -171,7 +180,7 @@ class AuthService:
         """Health check endpoint."""
         try:
             # Check Redis connectivity
-            self.redis_client.ping()
+            await self.redis_client.ping()
 
             health_status = {
                 "status": "healthy",
@@ -248,7 +257,8 @@ class AuthService:
                 "tokens": token_pair.model_dump()
             }
 
-            return web.json_response(response_data, status=201)
+            response_body = json.dumps(response_data, default=json_datetime_serializer)
+            return web.Response(body=response_body, status=201, content_type='application/json')
 
         except ValueError as e:
             logger.warning("registration_validation_failed", error=str(e))
@@ -259,7 +269,8 @@ class AuthService:
         except Exception as e:
             logger.error("registration_error",
                         error=str(e),
-                        error_type=type(e).__name__)
+                        error_type=type(e).__name__,
+                        traceback=traceback.format_exc())
             return web.json_response(
                 AuthError(error="Registration failed").model_dump(),
                 status=500
@@ -344,7 +355,8 @@ class AuthService:
                 "tokens": token_pair.model_dump()
             }
 
-            return web.json_response(response_data)
+            response_body = json.dumps(response_data, default=json_datetime_serializer)
+            return web.Response(body=response_body, status=200, content_type='application/json')
 
         except Exception as e:
             logger.error("login_error",

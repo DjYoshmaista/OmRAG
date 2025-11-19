@@ -8,8 +8,8 @@ from typing import List, Dict, Any, Optional
 import httpx
 import structlog
 
-from config import ServiceConfig
-from rankers import (
+from .config import ServiceConfig
+from .rankers import (
     BM25Ranker,
     CosineRanker,
     HybridRanker,

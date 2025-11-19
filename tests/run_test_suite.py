@@ -222,7 +222,7 @@ class TestSuiteRunner:
         self.logger.info(f"{Colors.HEADER}{'=' * 80}{Colors.ENDC}\n")
 
         # Build pytest command
-        cmd = ["pytest"] + [str(f) for f in test_files]
+        cmd = [sys.executable, "-m", "pytest"] + [str(f) for f in test_files]
 
         # Add default args
         cmd.extend(["-v", "--tb=short"])

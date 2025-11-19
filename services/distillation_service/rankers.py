@@ -10,7 +10,7 @@ from collections import Counter
 import numpy as np
 import structlog
 
-from config import BM25Config, RankingConfig, RerankingConfig
+from .config import BM25Config, RankingConfig, RerankingConfig
 
 
 logger = structlog.get_logger()

@@ -1,1 +1,0 @@
-# Monitoring Aggregator Service Tests

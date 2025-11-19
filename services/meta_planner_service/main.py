@@ -7,8 +7,8 @@ Integrates LLM-based planning with memory retrieval and plan grounding.
 
 import time
 from aiohttp import web
-from config import load_config
-from planner import MetaPlanner
+from .config import load_config
+from .planner import MetaPlanner
 
 # Import shared monitoring utilities
 from shared.utils.python import (

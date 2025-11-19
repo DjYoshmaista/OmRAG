@@ -19,7 +19,7 @@ from pymilvus import (
     utility,
 )
 
-from config import MilvusConfig
+from .config import MilvusConfig
 
 
 logger = logging.getLogger(__name__)

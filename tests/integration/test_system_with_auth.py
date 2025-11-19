@@ -5,6 +5,7 @@ Tests end-to-end workflows across multiple services with auth enabled.
 """
 
 import pytest
+import pytest_asyncio
 import httpx
 import asyncio
 
@@ -29,7 +30,7 @@ def service_urls():
     }
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def authenticated_client(service_urls):
     """Create authenticated HTTP client."""
     async with httpx.AsyncClient() as client:

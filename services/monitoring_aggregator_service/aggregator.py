@@ -12,7 +12,7 @@ from datetime import datetime, timedelta
 from collections import defaultdict
 import structlog
 
-from config import config
+from .config import config
 
 logger = structlog.get_logger(__name__)
 

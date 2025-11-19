@@ -5,6 +5,7 @@ Provides shared fixtures for testing service-to-service communication.
 """
 
 import pytest
+import pytest_asyncio
 import asyncio
 import httpx
 import time
@@ -23,22 +24,22 @@ SERVICE_URLS = {
 }
 
 
-@pytest.fixture(scope="session")
-def event_loop():
-    """Create an event loop for the test session."""
-    loop = asyncio.get_event_loop_policy().new_event_loop()
-    yield loop
-    loop.close()
+# @pytest.fixture(scope="session")
+# def event_loop():
+#     """Create an event loop for the test session."""
+#     loop = asyncio.get_event_loop_policy().new_event_loop()
+#     yield loop
+#     loop.close()
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def http_client():
     """Async HTTP client for making requests to services."""
     async with httpx.AsyncClient(timeout=30.0) as client:
         yield client
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def check_services(http_client):
     """Check if all required services are running."""
     services_status = {}
@@ -59,7 +60,7 @@ def service_url():
     return SERVICE_URLS
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def clean_test_data(http_client, service_url):
     """Clean up test data before and after tests."""
     # Cleanup function

@@ -22,6 +22,7 @@ Usage:
 """
 
 import pytest
+import pytest_asyncio
 import asyncio
 import httpx
 from aiohttp import web
@@ -93,7 +94,7 @@ async def mock_auth_service():
     return mock_validate
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def test_client():
     """HTTP test client."""
     async with httpx.AsyncClient(timeout=10.0) as client:

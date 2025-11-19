@@ -10,7 +10,7 @@ from datetime import datetime, timedelta
 import httpx
 import structlog
 
-from config import ServiceConfig
+from .config import ServiceConfig
 
 
 logger = structlog.get_logger()

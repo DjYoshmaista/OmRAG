@@ -11,7 +11,7 @@ import structlog
 from typing import List, Dict, Any, Optional
 from dataclasses import dataclass, asdict
 
-from config import ServiceConfig
+from .config import ServiceConfig
 
 logger = structlog.get_logger()
 

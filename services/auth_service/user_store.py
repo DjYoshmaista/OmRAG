@@ -9,7 +9,8 @@ import uuid
 from datetime import datetime
 from typing import Optional, List, Dict
 from models import User, UserCreate, UserResponse
-from password import PasswordManager
+from .password import PasswordManager
+import redis.asyncio as redis
 
 
 class UserStore:
@@ -69,11 +70,11 @@ class UserStore:
             Created user or None if username/email exists
         """
         # Check if username exists
-        if self.redis.exists(self._username_key(user_create.username)):
+        if await self.redis.exists(self._username_key(user_create.username)):
             return None
 
         # Check if email exists
-        if self.redis.exists(self._email_key(user_create.email)):
+        if await self.redis.exists(self._email_key(user_create.email)):
             return None
 
         # Validate password strength
@@ -105,7 +106,7 @@ class UserStore:
         pipeline.set(self._username_key(user_create.username), user_id)
         pipeline.set(self._email_key(user_create.email), user_id)
         pipeline.sadd("users:all", user_id)
-        pipeline.execute()
+        await pipeline.execute()
 
         return user
 
@@ -119,7 +120,7 @@ class UserStore:
         Returns:
             User or None if not found
         """
-        data = self.redis.get(self._user_key(user_id))
+        data = await self.redis.get(self._user_key(user_id))
         if not data:
             return None
 
@@ -135,11 +136,11 @@ class UserStore:
         Returns:
             User or None if not found
         """
-        user_id = self.redis.get(self._username_key(username))
+        user_id = await self.redis.get(self._username_key(username))
         if not user_id:
             return None
 
-        return await self.get_user_by_id(user_id.decode('utf-8'))
+        return await self.get_user_by_id(user_id)
 
     async def get_user_by_email(self, email: str) -> Optional[User]:
         """
@@ -151,11 +152,11 @@ class UserStore:
         Returns:
             User or None if not found
         """
-        user_id = self.redis.get(self._email_key(email))
+        user_id = await self.redis.get(self._email_key(email))
         if not user_id:
             return None
 
-        return await self.get_user_by_id(user_id.decode('utf-8'))
+        return await self.get_user_by_id(user_id)
 
     async def update_user(self, user: User) -> bool:
         """
@@ -168,7 +169,7 @@ class UserStore:
             True if successful
         """
         user.updated_at = datetime.utcnow()
-        self.redis.set(self._user_key(user.user_id), self._serialize_user(user))
+        await self.redis.set(self._user_key(user.user_id), self._serialize_user(user))
         return True
 
     async def delete_user(self, user_id: str) -> bool:
@@ -190,7 +191,7 @@ class UserStore:
         pipeline.delete(self._username_key(user.username))
         pipeline.delete(self._email_key(user.email))
         pipeline.srem("users:all", user_id)
-        pipeline.execute()
+        await pipeline.execute()
 
         return True
 
@@ -274,12 +275,12 @@ class UserStore:
         Returns:
             List of users
         """
-        all_user_ids = self.redis.smembers("users:all")
+        all_user_ids = await self.redis.smembers("users:all")
         user_ids = list(all_user_ids)[offset:offset + limit]
 
         users = []
         for user_id in user_ids:
-            user = await self.get_user_by_id(user_id.decode('utf-8'))
+            user = await self.get_user_by_id(user_id)
             if user:
                 users.append(UserResponse(
                     user_id=user.user_id,
@@ -301,7 +302,7 @@ class UserStore:
         Returns:
             User count
         """
-        return self.redis.scard("users:all")
+        return await self.redis.scard("users:all")
 
     def to_user_response(self, user: User) -> UserResponse:
         """
@@ -320,6 +321,6 @@ class UserStore:
             full_name=user.full_name,
             roles=user.roles,
             is_active=user.is_active,
-            created_at=user.created_at,
-            last_login=user.last_login
+            created_at=user.created_at.isoformat(),
+            last_login=user.last_login.isoformat() if user.last_login else None
         )

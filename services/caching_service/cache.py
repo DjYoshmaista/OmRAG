@@ -13,7 +13,7 @@ import redis.asyncio as aioredis
 import msgpack
 import structlog
 
-from config import ServiceConfig
+from .config import ServiceConfig
 
 
 logger = structlog.get_logger()
