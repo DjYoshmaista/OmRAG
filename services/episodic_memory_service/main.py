@@ -12,8 +12,8 @@ import time
 from aiohttp import web
 import numpy as np
 
-from .config import load_config
-from .episodic_memory import EpisodicMemory
+from config import load_config
+from episodic_memory import EpisodicMemory
 
 # Import Protocol Buffer schemas
 from shared.schemas.python.episode_pb2 import Episode, EpisodeFilter, SearchEpisodesRequest

@@ -14,7 +14,7 @@ import logging
 import os
 from typing import Any, Dict, Optional
 from datetime import datetime
-from .config import load_config
+from config import load_config
 from aiohttp import web
 import time
 
@@ -32,7 +32,7 @@ from shared.utils.python import (
     HTTP_REQUEST_DURATION_SECONDS,
     HTTP_REQUESTS_IN_PROGRESS,
 )
-from .rl_agent import RLMemoryAgent
+from rl_agent import RLMemoryAgent
 
 # Configure structured logging
 configure_logging(

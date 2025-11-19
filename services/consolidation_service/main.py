@@ -6,9 +6,11 @@ Provides HTTP API for triggering and monitoring consolidation tasks.
 
 import asyncio
 from typing import Any, Dict, Optional
-from .config import load_config
+from config import load_config
 from aiohttp import web
 import time
+from consolidator import Consolidator
+from tasks import consolidate_episodes_task, cleanup_old_episodes_task, analyze_clusters_task
 
 # Import shared monitoring utilities
 from shared.utils.python import (
@@ -121,10 +123,7 @@ class ConsolidationService:
 
     async def health_check(self, request: web.Request) -> web.Response:
         """Health check endpoint."""
-        # Check Celery broker connection
-        try:
-            from .tasks import app as celery_app
-            inspect = celery_app.control.inspect()
+        from tasks import app as celery_app            inspect = celery_app.control.inspect()
             active_workers = inspect.active()
             celery_healthy = active_workers is not None
         except Exception as e:
