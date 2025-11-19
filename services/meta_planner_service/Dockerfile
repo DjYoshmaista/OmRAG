@@ -2,7 +2,7 @@
 # Multi-stage build for production deployment
 
 # Stage 1: Builder
-FROM python:3.11-slim as builder
+FROM python:3.13-slim as builder
 
 WORKDIR /build
 
@@ -10,19 +10,22 @@ WORKDIR /build
 RUN apt-get update && apt-get install -y \
     gcc \
     g++ \
+    rustup \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy requirements
-COPY requirements.txt .
+COPY services/meta_planner_service/requirements.txt ./service_requirements.txt
+COPY shared/utils/python/requirements.txt ./shared_requirements.txt
 
 # Create virtual environment and install dependencies
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r requirements.txt
+    pip install --no-cache-dir -r shared_requirements.txt && \
+    pip install --no-cache-dir -r service_requirements.txt
 
 # Stage 2: Runtime
-FROM python:3.11-slim
+FROM python:3.13-slim
 
 WORKDIR /app
 
@@ -35,7 +38,7 @@ ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONDONTWRITEBYTECODE=1
 
 # Copy application code
-COPY config.py planner.py main.py ./
+COPY services/meta_planner_service/config.py services/meta_planner_service/planner.py services/meta_planner_service/main.py ./
 
 # Copy shared schemas (Protocol Buffers)
 COPY --from=builder /build /build

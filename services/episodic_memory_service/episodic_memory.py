@@ -24,18 +24,11 @@ from pymilvus import (
     utility,
 )
 from sentence_transformers import SentenceTransformer
-
 from config import ServiceConfig
-
 # Import Protocol Buffer Episode schema
-import sys
-import os
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../../shared/schemas/python"))
-from episode_pb2 import Episode, EpisodeFilter
-
+from shared.schemas.python.episode_pb2 import Episode, EpisodeFilter
 
 logger = logging.getLogger(__name__)
-
 
 class EpisodicMemory:
     """

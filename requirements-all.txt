@@ -1,0 +1,11 @@
+# Omega-RAG (O-RAG) Complete Requirements
+# All dependencies including production, ML, testing, and development
+# Install with: pip install -r requirements-all.txt
+#
+# WARNING: This is a very large installation (~8-10 GB)
+# For minimal installation, use: pip install -r requirements.txt
+
+-r requirements.txt
+-r requirements-ml.txt
+-r requirements-test.txt
+-r requirements-dev.txt

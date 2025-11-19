@@ -10,10 +10,10 @@ from typing import List, Union
 
 from aiohttp import web
 # Import shared monitoring utilities
-import sys
-import os
+
 import time
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../shared/utils/python"))
+from config import load_config
+from embedder import Embedder
 from shared.utils.python import (
     configure_logging,
     get_logger,
@@ -41,9 +41,6 @@ event_logger = EventLogger("embedding")
 # Set service info
 set_service_info("embedding", "1.0.0", tier="ml")
 set_service_health("embedding", True)
-
-
-
 
 @web.middleware
 async def metrics_middleware(request, handler):
@@ -93,7 +90,6 @@ async def metrics_middleware(request, handler):
         ).dec()
 
         logger.info("request_completed", method=method, endpoint=endpoint, status=status, duration=duration)
-
 
 class EmbeddingService:
     """Main service class for Embedding API."""
@@ -298,12 +294,10 @@ class EmbeddingService:
         finally:
             asyncio.run(self.stop())
 
-
 def main():
     """Main entry point."""
     service = EmbeddingService()
     service.run()
-
 
 if __name__ == "__main__":
     main()

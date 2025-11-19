@@ -112,3 +112,76 @@ test "router handler execution" {
 
     try std.testing.expect(response.len > 0);
 }
+
+test "router multiple routes" {
+    const allocator = std.testing.allocator;
+
+    var router = try Router.init(allocator);
+    defer router.deinit();
+
+    try router.addRoute(.GET, "/health", healthCheckHandler);
+    try router.addRoute(.GET, "/status", healthCheckHandler);
+    try router.addRoute(.POST, "/api/v1/users", healthCheckHandler);
+
+    try std.testing.expectEqual(@as(usize, 3), router.routes.items.len);
+}
+
+test "router different http methods" {
+    const allocator = std.testing.allocator;
+
+    var router = try Router.init(allocator);
+    defer router.deinit();
+
+    try router.addRoute(.GET, "/api", healthCheckHandler);
+    try router.addRoute(.POST, "/api", healthCheckHandler);
+    try router.addRoute(.PUT, "/api", healthCheckHandler);
+    try router.addRoute(.DELETE, "/api", healthCheckHandler);
+
+    const get_route = router.match(.GET, "/api");
+    try std.testing.expect(get_route != null);
+    try std.testing.expectEqual(HttpMethod.GET, get_route.?.method);
+
+    const post_route = router.match(.POST, "/api");
+    try std.testing.expect(post_route != null);
+    try std.testing.expectEqual(HttpMethod.POST, post_route.?.method);
+}
+
+test "router route not found error" {
+    const allocator = std.testing.allocator;
+
+    var router = try Router.init(allocator);
+    defer router.deinit();
+
+    try router.addRoute(.GET, "/health", healthCheckHandler);
+
+    // Try to route to non-existent path
+    const result = router.route(allocator, .GET, "/nonexistent", "");
+    try std.testing.expectError(error.RouteNotFound, result);
+}
+
+test "router path matching exact" {
+    const allocator = std.testing.allocator;
+
+    var router = try Router.init(allocator);
+    defer router.deinit();
+
+    try router.addRoute(.GET, "/api/v1/users", healthCheckHandler);
+
+    const exact_match = router.match(.GET, "/api/v1/users");
+    try std.testing.expect(exact_match != null);
+
+    const no_match = router.match(.GET, "/api/v1/user");
+    try std.testing.expect(no_match == null);
+}
+
+test "router empty router" {
+    const allocator = std.testing.allocator;
+
+    var router = try Router.init(allocator);
+    defer router.deinit();
+
+    try std.testing.expectEqual(@as(usize, 0), router.routes.items.len);
+
+    const result = router.match(.GET, "/any");
+    try std.testing.expect(result == null);
+}

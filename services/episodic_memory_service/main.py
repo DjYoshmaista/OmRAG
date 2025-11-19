@@ -16,14 +16,10 @@ from config import load_config
 from episodic_memory import EpisodicMemory
 
 # Import Protocol Buffer schemas
-import sys
-import os
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../../shared/schemas/python"))
-from episode_pb2 import Episode, EpisodeFilter, SearchEpisodesRequest
+from shared.schemas.python.episode_pb2 import Episode, EpisodeFilter, SearchEpisodesRequest
 from google.protobuf.json_format import MessageToDict, ParseDict
 
 # Import shared monitoring utilities
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../shared/utils/python"))
 from shared.utils.python import (
     configure_logging,
     get_logger,
@@ -57,7 +53,6 @@ event_logger = EventLogger("episodic-memory")
 # Set service info
 set_service_info("episodic-memory", "1.0.0", tier="memory")
 set_service_health("episodic-memory", True)
-
 
 @web.middleware
 async def metrics_middleware(request, handler):
@@ -121,7 +116,6 @@ async def metrics_middleware(request, handler):
             status=status,
             duration=duration
         )
-
 
 class EpisodicMemoryService:
     """Main service class for Episodic Memory API."""
@@ -385,12 +379,10 @@ class EpisodicMemoryService:
         finally:
             asyncio.run(self.stop())
 
-
 def main():
     """Main entry point."""
     service = EpisodicMemoryService()
     service.run()
-
 
 if __name__ == "__main__":
     main()

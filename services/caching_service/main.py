@@ -6,13 +6,10 @@ Provides HTTP API for multi-layer caching with L1 (in-memory) and L2 (Redis).
 
 import asyncio
 from typing import Any, Optional, Dict
-
 from aiohttp import web
-# Import shared monitoring utilities
-import sys
-import os
 import time
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../shared/utils/python"))
+
+# Import shared monitoring utilities
 from shared.utils.python import (
     configure_logging,
     get_logger,
@@ -26,6 +23,8 @@ from shared.utils.python import (
     HTTP_REQUEST_DURATION_SECONDS,
     HTTP_REQUESTS_IN_PROGRESS,
 )
+from config import load_config
+from cache import MultiLayerCache
 
 # Configure structured logging
 configure_logging(
@@ -40,9 +39,6 @@ event_logger = EventLogger("caching")
 # Set service info
 set_service_info("caching", "1.0.0", tier="infrastructure")
 set_service_health("caching", True)
-
-
-
 
 @web.middleware
 async def metrics_middleware(request, handler):

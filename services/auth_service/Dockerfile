@@ -2,7 +2,7 @@
 # Multi-stage build for production deployment
 
 # Stage 1: Builder
-FROM python:3.11-slim as builder
+FROM python:3.13-slim as builder
 
 WORKDIR /build
 
@@ -12,16 +12,18 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy requirements
-COPY requirements.txt .
+COPY services/auth_service/requirements.txt ./service_requirements.txt
+COPY shared/utils/python/requirements.txt ./shared_requirements.txt
 
 # Create virtual environment and install dependencies
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r requirements.txt
+    pip install --no-cache-dir -r shared_requirements.txt && \
+    pip install --no-cache-dir -r service_requirements.txt
 
 # Stage 2: Runtime
-FROM python:3.11-slim
+FROM python:3.13-slim
 
 WORKDIR /app
 
@@ -34,10 +36,10 @@ ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONDONTWRITEBYTECODE=1
 
 # Copy application code
-COPY config.py models.py password.py jwt_manager.py user_store.py main.py ./
+COPY services/auth_service/config.py services/auth_service/models.py services/auth_service/password.py services/auth_service/jwt_manager.py services/auth_service/user_store.py services/auth_service/main.py ./
 
 # Copy shared utilities
-COPY ../../shared/utils/python /app/shared/utils/python
+COPY shared/utils/python /app/shared/utils/python
 
 # Create non-root user
 RUN useradd -m -u 1000 authuser && \

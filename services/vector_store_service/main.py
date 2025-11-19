@@ -16,9 +16,6 @@ from config import load_config
 from vector_store import VectorStore, SearchResult
 
 # Import shared monitoring utilities
-import sys
-import os
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../shared/utils/python"))
 from shared.utils.python import (
     configure_logging,
     get_logger,
@@ -63,6 +60,7 @@ class VectorStoreService:
     def _setup_routes(self):
         """Setup HTTP routes."""
         self.app.router.add_get("/health", self.health_check)
+        self.app.router.add_get("/metrics", self.metrics)
         self.app.router.add_get("/collections", self.list_collections)
         self.app.router.add_post("/collections", self.create_collection)
         self.app.router.add_delete("/collections/{name}", self.delete_collection)

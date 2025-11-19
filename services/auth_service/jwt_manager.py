@@ -8,8 +8,8 @@ import jwt
 import uuid
 from datetime import datetime, timedelta
 from typing import Optional, Dict, Any
-from .config import JWTConfig
-from .models import TokenPair, TokenPayload, User
+from config import JWTConfig
+from models import TokenPair, TokenPayload, User
 
 
 class JWTManager:

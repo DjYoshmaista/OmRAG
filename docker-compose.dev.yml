@@ -1,5 +1,3 @@
-version: '3.8'
-
 # Development configuration - runs only infrastructure services
 # Services run locally with hot reload
 

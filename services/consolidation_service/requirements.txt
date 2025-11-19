@@ -1,7 +1,7 @@
 # Consolidation Service Dependencies
 
 # Async support
-aiohttp>=3.9.0
+aiohttp
 asyncio
 
 # Celery for background tasks

@@ -6,11 +6,17 @@ memory service endpoints, and planning parameters.
 """
 
 from pydantic import Field
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 
 class LLMConfig(BaseSettings):
     """LLM provider configuration for plan generation."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="META_PLANNER_LLM__",
+        env_file=".env",
+        env_file_encoding="utf-8",
+    )
 
     provider: str = Field(
         default="openai",
@@ -37,12 +43,15 @@ class LLMConfig(BaseSettings):
         description="Request timeout in seconds"
     )
 
-    class Config:
-        env_prefix = "META_PLANNER_LLM__"
-
 
 class MemoryServiceConfig(BaseSettings):
     """Memory service endpoints."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="META_PLANNER_MEMORY__",
+        env_file=".env",
+        env_file_encoding="utf-8",
+    )
 
     episodic_memory_url: str = Field(
         default="http://localhost:8004",
@@ -61,12 +70,15 @@ class MemoryServiceConfig(BaseSettings):
         description="Embedding Service URL"
     )
 
-    class Config:
-        env_prefix = "META_PLANNER_MEMORY__"
-
 
 class PlanningConfig(BaseSettings):
     """Planning behavior configuration."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="META_PLANNER_PLANNING__",
+        env_file=".env",
+        env_file_encoding="utf-8",
+    )
 
     max_subtasks: int = Field(
         default=10,
@@ -101,12 +113,15 @@ class PlanningConfig(BaseSettings):
         description="Enable plan grounding/validation"
     )
 
-    class Config:
-        env_prefix = "META_PLANNER_PLANNING__"
-
 
 class ServiceConfig(BaseSettings):
     """Main service configuration."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="META_PLANNER_",
+        env_file=".env",
+        env_file_encoding="utf-8",
+    )
 
     host: str = Field(
         default="0.0.0.0",
@@ -125,9 +140,8 @@ class ServiceConfig(BaseSettings):
     memory: MemoryServiceConfig = Field(default_factory=MemoryServiceConfig)
     planning: PlanningConfig = Field(default_factory=PlanningConfig)
 
-    class Config:
-        env_prefix = "META_PLANNER_"
-
+def load_config():
+    return ServiceConfig()
 
 # Global config instance
 config = ServiceConfig()

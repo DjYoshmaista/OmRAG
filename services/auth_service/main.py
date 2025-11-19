@@ -5,14 +5,11 @@ Provides JWT-based authentication, user management, and service-to-service auth.
 """
 
 from aiohttp import web
-import sys
-import os
 import time
 import redis
 from typing import Optional
 
 # Import shared monitoring utilities
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../shared/utils/python"))
 from shared.utils.python import (
     configure_logging,
     get_logger,
@@ -26,8 +23,8 @@ from shared.utils.python import (
     HTTP_REQUESTS_IN_PROGRESS,
 )
 
-from .config import get_config
-from .models import (
+from config import get_config
+from models import (
     UserCreate,
     UserLogin,
     TokenRefresh,
@@ -36,9 +33,9 @@ from .models import (
     AuthError,
     ServiceAuthRequest
 )
-from .password import PasswordManager
-from .jwt_manager import JWTManager
-from .user_store import UserStore
+from password import PasswordManager
+from jwt_manager import JWTManager
+from user_store import UserStore
 
 # Configure structured logging
 configure_logging(
@@ -136,6 +133,8 @@ class AuthService:
                    port=self.config.port)
         event_logger.log_event(
             "service_started",
+            f"Auth service initialized on port {self.config.port}",
+            severity="info",
             category="lifecycle",
             metadata={"service": "auth-service", "port": self.config.port}
         )
@@ -235,6 +234,8 @@ class AuthService:
 
             event_logger.log_event(
                 "user_registered",
+                f"User registered: {user.username}",
+                severity="info",
                 category="security",
                 metadata={
                     "user_id": user.user_id,
@@ -293,8 +294,9 @@ class AuthService:
                               user_id=user.user_id)
                 event_logger.log_event(
                     "login_failed",
+                    f"Login failed for user: {user.username}",
+                    severity="warning",
                     category="security",
-                    severity="medium",
                     metadata={
                         "user_id": user.user_id,
                         "username": user.username,
@@ -328,6 +330,8 @@ class AuthService:
 
             event_logger.log_event(
                 "user_login",
+                f"User logged in: {user.username}",
+                severity="info",
                 category="security",
                 metadata={
                     "user_id": user.user_id,
@@ -371,6 +375,8 @@ class AuthService:
                 logger.info("user_logged_out")
                 event_logger.log_event(
                     "user_logout",
+                    "User logged out successfully",
+                    severity="info",
                     category="security"
                 )
                 return web.json_response({"message": "Logged out successfully"})
@@ -473,6 +479,8 @@ class AuthService:
                 logger.info("password_changed", user_id=user.user_id)
                 event_logger.log_event(
                     "password_changed",
+                    f"Password changed for user: {user.user_id}",
+                    severity="info",
                     category="security",
                     metadata={"user_id": user.user_id}
                 )
@@ -580,6 +588,8 @@ class AuthService:
                            roles=role_assignment.roles)
                 event_logger.log_event(
                     "roles_assigned",
+                    f"Roles assigned to user: {role_assignment.user_id}",
+                    severity="info",
                     category="security",
                     metadata={
                         "user_id": role_assignment.user_id,
@@ -628,9 +638,10 @@ class AuthService:
                            deleted_by=current_user.user_id)
                 event_logger.log_event(
                     "user_deleted",
-                    category="security",
+                    f"User deleted: {user_id}",
+                    severity="warning",
                     actionable=True,
-                    severity="high",
+                    category="security",
                     metadata={
                         "user_id": user_id,
                         "deleted_by": current_user.user_id
@@ -664,9 +675,10 @@ class AuthService:
                               service=service_request.service_name)
                 event_logger.log_event(
                     "service_auth_failed",
-                    category="security",
+                    f"Service authentication failed: {service_request.service_name}",
+                    severity="error",
                     actionable=True,
-                    severity="high",
+                    category="security",
                     metadata={"service": service_request.service_name}
                 )
                 return web.json_response(

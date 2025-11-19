@@ -1,5 +1,3 @@
-version: '3.8'
-
 # Test configuration - lightweight setup for integration tests
 
 services:

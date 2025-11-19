@@ -583,9 +583,13 @@ def get_metrics() -> bytes:
 
 def get_metrics_content_type() -> str:
     """
-    Get content type for Prometheus metrics.
+    Get content type for Prometheus metrics (without charset for aiohttp compatibility).
 
     Returns:
-        Content-Type header value
+        Content-Type header value without charset
     """
-    return CONTENT_TYPE_LATEST
+    # Remove charset from content type for aiohttp 3.x+ compatibility
+    content_type = CONTENT_TYPE_LATEST
+    if '; charset=' in content_type:
+        content_type = content_type.split('; charset=')[0]
+    return content_type

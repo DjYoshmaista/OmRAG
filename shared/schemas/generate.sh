@@ -50,10 +50,53 @@ else
 fi
 
 # Fix Python imports (replace absolute imports with relative)
-if [ -f "python/episode_pb2_grpc.py" ]; then
-    echo -e "${YELLOW}Fixing Python imports...${NC}"
-    sed -i.bak 's/import episode_pb2/from . import episode_pb2/g' python/episode_pb2_grpc.py
-    rm -f python/episode_pb2_grpc.py.bak
+echo -e "${YELLOW}Fixing Python imports...${NC}"
+for file in python/*_pb2.py python/*_pb2_grpc.py; do
+    if [ -f "$file" ]; then
+        # Fix imports of other pb2 modules to be relative
+        sed -i.bak 's/^import \([a-z_]*_pb2\) as \(.*\)/from . import \1 as \2/g' "$file"
+        sed -i.bak 's/^import \([a-z_]*_pb2\)$/from . import \1/g' "$file"
+        rm -f "$file.bak"
+    fi
+done
+
+# Add duplicate descriptor guard to common_pb2.py
+echo -e "${YELLOW}Adding duplicate descriptor guard to common_pb2.py...${NC}"
+if [ -f "python/common_pb2.py" ]; then
+    # Check if guard is already present
+    if ! grep -q "FindFileByName" python/common_pb2.py; then
+        # Replace the AddSerializedFile line with a guarded version
+        sed -i.bak 's/^DESCRIPTOR = _descriptor_pool\.Default()\.AddSerializedFile(/# Guard against duplicate descriptor registration\ntry:\n  DESCRIPTOR = _descriptor_pool.Default().FindFileByName('\''common.proto'\'')\nexcept KeyError:\n  DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(/' python/common_pb2.py
+        # The sed above doesn't work perfectly for multi-line, so let's use Python
+        python3 << 'PYTHON_SCRIPT'
+import re
+
+with open('python/common_pb2.py', 'r') as f:
+    content = f.read()
+
+# Replace the descriptor registration with guarded version
+pattern = r'^DESCRIPTOR = _descriptor_pool\.Default\(\)\.AddSerializedFile\((.*?)\)$'
+replacement = r"""# Guard against duplicate descriptor registration
+try:
+  DESCRIPTOR = _descriptor_pool.Default().FindFileByName('common.proto')
+except KeyError:
+  DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(\1)"""
+
+# Only replace if not already guarded
+if 'FindFileByName' not in content:
+    content = re.sub(pattern, replacement, content, flags=re.MULTILINE)
+
+    with open('python/common_pb2.py', 'w') as f:
+        f.write(content)
+    print("✓ Added duplicate descriptor guard")
+else:
+    print("✓ Duplicate descriptor guard already present")
+PYTHON_SCRIPT
+        rm -f python/common_pb2.py.bak
+        echo -e "${GREEN}✓ Duplicate descriptor guard added to common_pb2.py${NC}"
+    else
+        echo -e "${GREEN}✓ Duplicate descriptor guard already present${NC}"
+    fi
 fi
 
 # Create __init__.py for Python package

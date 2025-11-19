@@ -8,8 +8,8 @@ import json
 import uuid
 from datetime import datetime
 from typing import Optional, List, Dict
-from .models import User, UserCreate, UserResponse
-from .password import PasswordManager
+from models import User, UserCreate, UserResponse
+from password import PasswordManager
 
 
 class UserStore:

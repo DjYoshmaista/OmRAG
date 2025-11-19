@@ -1,15 +1,17 @@
 # Meta-Planner Service Dependencies
 
 # Web framework
-aiohttp==3.9.1
+aiohttp>=3.9.0
 aiohttp-cors==0.7.0
+maturin>=1.10.0
+cython>=3.1.0
 
 # HTTP client
 httpx==0.25.2
 
 # Configuration
-pydantic==2.5.0
-pydantic-settings==2.1.0
+pydantic>=2.5.0
+pydantic-settings>=2.1.0
 
 # LLM providers
 openai==1.6.1

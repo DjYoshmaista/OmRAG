@@ -1,0 +1,61 @@
+# Omega-RAG (O-RAG) Development Requirements
+# Development tools for code quality, formatting, and type checking
+# Install with: pip install -r requirements.txt -r requirements-dev.txt
+
+# ========================================
+# Code Formatting
+# ========================================
+black>=23.12.1
+isort>=5.13.0
+autopep8>=2.0.4
+
+# ========================================
+# Code Quality & Linting
+# ========================================
+flake8>=7.0.0
+flake8-docstrings>=1.7.0
+flake8-bugbear>=23.12.0
+pylint>=3.0.0
+mypy>=1.7.1
+
+# ========================================
+# Security Scanning
+# ========================================
+bandit>=1.7.5
+safety>=2.3.5
+
+# ========================================
+# Type Stubs
+# ========================================
+types-redis>=4.6.0
+types-protobuf>=4.24.0
+types-requests>=2.31.0
+
+# ========================================
+# Documentation
+# ========================================
+sphinx>=7.2.0
+sphinx-rtd-theme>=2.0.0
+sphinx-autodoc-typehints>=1.25.0
+myst-parser>=2.0.0  # Markdown support
+
+# ========================================
+# Development Utilities
+# ========================================
+ipython>=8.18.0
+ipdb>=0.13.13  # Debugging
+rich>=13.7.0  # Pretty printing
+pre-commit>=3.6.0  # Git hooks
+
+# ========================================
+# Build & Package Tools
+# ========================================
+build>=1.0.3
+twine>=4.0.2
+wheel>=0.42.0
+setuptools>=69.0.0
+
+# ========================================
+# Environment Management
+# ========================================
+python-decouple>=3.8

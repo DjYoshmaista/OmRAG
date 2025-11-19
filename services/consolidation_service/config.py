@@ -42,6 +42,12 @@ class SchedulingConfig(BaseSettings):
 class MemoryServiceConfig(BaseSettings):
     """Memory service endpoints."""
 
+    model_config = SettingsConfigDict(
+        env_prefix="CONSOLIDATION_MEMORY__",
+        env_file=".env",
+        env_file_encoding="utf-8",
+    )
+
     episodic_memory_url: str = Field(
         default="http://localhost:8004",
         description="Episodic Memory Service URL"
@@ -54,6 +60,12 @@ class MemoryServiceConfig(BaseSettings):
 
 class CeleryConfig(BaseSettings):
     """Celery configuration."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="CONSOLIDATION_CELERY__",
+        env_file=".env",
+        env_file_encoding="utf-8",
+    )
 
     broker_url: str = Field(default="redis://localhost:6379/1", description="Message broker URL")
     result_backend: str = Field(default="redis://localhost:6379/2", description="Result backend URL")

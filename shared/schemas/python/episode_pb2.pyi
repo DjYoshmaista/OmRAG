@@ -1,9 +1,12 @@
+import datetime
+
 from google.protobuf import timestamp_pb2 as _timestamp_pb2
 from google.protobuf.internal import containers as _containers
 from google.protobuf.internal import enum_type_wrapper as _enum_type_wrapper
 from google.protobuf import descriptor as _descriptor
 from google.protobuf import message as _message
-from typing import ClassVar as _ClassVar, Iterable as _Iterable, Mapping as _Mapping, Optional as _Optional, Union as _Union
+from collections.abc import Iterable as _Iterable, Mapping as _Mapping
+from typing import ClassVar as _ClassVar, Optional as _Optional, Union as _Union
 
 DESCRIPTOR: _descriptor.FileDescriptor
 
@@ -44,7 +47,7 @@ class Episode(_message.Message):
     outcome: Outcome
     metadata: EpisodeMetadata
     embedding: _containers.RepeatedScalarFieldContainer[float]
-    def __init__(self, id: _Optional[str] = ..., created_at: _Optional[_Union[_timestamp_pb2.Timestamp, _Mapping]] = ..., updated_at: _Optional[_Union[_timestamp_pb2.Timestamp, _Mapping]] = ..., problem: _Optional[_Union[Problem, _Mapping]] = ..., plan: _Optional[_Union[Plan, _Mapping]] = ..., trajectory: _Optional[_Union[Trajectory, _Mapping]] = ..., outcome: _Optional[_Union[Outcome, _Mapping]] = ..., metadata: _Optional[_Union[EpisodeMetadata, _Mapping]] = ..., embedding: _Optional[_Iterable[float]] = ...) -> None: ...
+    def __init__(self, id: _Optional[str] = ..., created_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., updated_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., problem: _Optional[_Union[Problem, _Mapping]] = ..., plan: _Optional[_Union[Plan, _Mapping]] = ..., trajectory: _Optional[_Union[Trajectory, _Mapping]] = ..., outcome: _Optional[_Union[Outcome, _Mapping]] = ..., metadata: _Optional[_Union[EpisodeMetadata, _Mapping]] = ..., embedding: _Optional[_Iterable[float]] = ...) -> None: ...
 
 class Problem(_message.Message):
     __slots__ = ("description", "category", "difficulty", "domain", "context")
@@ -138,7 +141,7 @@ class ExecutionStep(_message.Message):
     status: StepStatus
     error_message: str
     duration: float
-    def __init__(self, step_number: _Optional[int] = ..., started_at: _Optional[_Union[_timestamp_pb2.Timestamp, _Mapping]] = ..., completed_at: _Optional[_Union[_timestamp_pb2.Timestamp, _Mapping]] = ..., subtask_id: _Optional[str] = ..., tool: _Optional[str] = ..., input: _Optional[str] = ..., output: _Optional[str] = ..., status: _Optional[_Union[StepStatus, str]] = ..., error_message: _Optional[str] = ..., duration: _Optional[float] = ...) -> None: ...
+    def __init__(self, step_number: _Optional[int] = ..., started_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., completed_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., subtask_id: _Optional[str] = ..., tool: _Optional[str] = ..., input: _Optional[str] = ..., output: _Optional[str] = ..., status: _Optional[_Union[StepStatus, str]] = ..., error_message: _Optional[str] = ..., duration: _Optional[float] = ...) -> None: ...
 
 class Outcome(_message.Message):
     __slots__ = ("success", "result", "reward", "quality_score", "user_satisfaction", "failure_reason", "metrics")
@@ -288,7 +291,7 @@ class EpisodeFilter(_message.Message):
     created_before: _timestamp_pb2.Timestamp
     session_id: str
     exclude_archived: bool
-    def __init__(self, success_only: bool = ..., has_success_filter: bool = ..., categories: _Optional[_Iterable[str]] = ..., domains: _Optional[_Iterable[str]] = ..., tags: _Optional[_Iterable[str]] = ..., min_reward: _Optional[float] = ..., has_min_reward: bool = ..., min_quality: _Optional[float] = ..., has_min_quality: bool = ..., created_after: _Optional[_Union[_timestamp_pb2.Timestamp, _Mapping]] = ..., created_before: _Optional[_Union[_timestamp_pb2.Timestamp, _Mapping]] = ..., session_id: _Optional[str] = ..., exclude_archived: bool = ...) -> None: ...
+    def __init__(self, success_only: bool = ..., has_success_filter: bool = ..., categories: _Optional[_Iterable[str]] = ..., domains: _Optional[_Iterable[str]] = ..., tags: _Optional[_Iterable[str]] = ..., min_reward: _Optional[float] = ..., has_min_reward: bool = ..., min_quality: _Optional[float] = ..., has_min_quality: bool = ..., created_after: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., created_before: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., session_id: _Optional[str] = ..., exclude_archived: bool = ...) -> None: ...
 
 class SearchEpisodesResponse(_message.Message):
     __slots__ = ("results", "total_matches", "search_duration_ms", "error_message")

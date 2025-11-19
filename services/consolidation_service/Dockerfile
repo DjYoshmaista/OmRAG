@@ -1,7 +1,7 @@
 # Consolidation Service Dockerfile
 # Multi-stage build for efficient image size
 
-FROM python:3.11-slim as builder
+FROM python:3.13-slim as builder
 
 # Install build dependencies
 RUN apt-get update && apt-get install -y \
@@ -14,11 +14,13 @@ RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 
 # Copy requirements and install dependencies
-COPY requirements.txt /tmp/requirements.txt
-RUN pip install --no-cache-dir -r /tmp/requirements.txt
+COPY shared/utils/python/requirements.txt /tmp/shared_requirements.txt
+COPY services/consolidation_service/requirements.txt /tmp/service_requirements.txt
+RUN pip install --no-cache-dir -r /tmp/shared_requirements.txt && \
+    pip install --no-cache-dir -r /tmp/service_requirements.txt
 
 # Final stage
-FROM python:3.11-slim
+FROM python:3.13
 
 # Install runtime dependencies
 RUN apt-get update && apt-get install -y \
@@ -33,10 +35,10 @@ ENV PATH="/opt/venv/bin:$PATH"
 WORKDIR /app
 
 # Copy application code
-COPY config.py /app/
-COPY consolidator.py /app/
-COPY tasks.py /app/
-COPY main.py /app/
+COPY services/consolidation_service/config.py /app/
+COPY services/consolidation_service/consolidator.py /app/
+COPY services/consolidation_service/tasks.py /app/
+COPY services/consolidation_service/main.py /app/
 
 # Create directories for models and logs
 RUN mkdir -p /app/logs

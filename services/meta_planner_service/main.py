@@ -5,11 +5,12 @@ HTTP service for generating execution plans using retrieved episodes and princip
 Integrates LLM-based planning with memory retrieval and plan grounding.
 """
 
-# Import shared monitoring utilities
-import sys
-import os
 import time
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../shared/utils/python"))
+from aiohttp import web
+from config import load_config
+from planner import MetaPlanner
+
+# Import shared monitoring utilities
 from shared.utils.python import (
     configure_logging,
     get_logger,
@@ -37,9 +38,7 @@ event_logger = EventLogger("meta-planner")
 # Set service info
 set_service_info("meta-planner", "1.0.0", tier="orchestration")
 set_service_health("meta-planner", True)
-
-
-
+config = load_config()
 
 @web.middleware
 async def metrics_middleware(request, handler):

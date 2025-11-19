@@ -1,3 +1,17 @@
+ENV_DIR/
+ENV_DIR/*
+**/ENV_DIR/
+**/ENV_DIR/*
+virtenv/
+**/virtenv/
+**/virtenv/*
+virtenv/*
+venv/
+venv/*
+**/venv/*
+**/venv/
+documentation/dev
+documentation/dev/*
 **/.zig-cache/
 .zig-cache
 zig-out/

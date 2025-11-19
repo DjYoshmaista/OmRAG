@@ -158,3 +158,111 @@ test "rate limiter blocks requests over limit" {
     const blocked = try limiter.checkLimit(address);
     try std.testing.expect(!blocked);
 }
+
+test "rate limiter multiple clients" {
+    const allocator = std.testing.allocator;
+
+    const config = Config.RateLimitConfig{
+        .requests_per_minute = 5,
+        .burst_size = 3,
+    };
+
+    var limiter = try RateLimiter.init(allocator, config);
+    defer limiter.deinit();
+
+    const addr1 = try net.Address.parseIp4("10.0.0.1", 8080);
+    const addr2 = try net.Address.parseIp4("10.0.0.2", 8080);
+
+    // Both clients should get their own limits
+    for (0..3) |_| {
+        const allowed1 = try limiter.checkLimit(addr1);
+        const allowed2 = try limiter.checkLimit(addr2);
+        try std.testing.expect(allowed1);
+        try std.testing.expect(allowed2);
+    }
+}
+
+test "rate limiter cleanup old entries" {
+    const allocator = std.testing.allocator;
+
+    const config = Config.RateLimitConfig{
+        .requests_per_minute = 10,
+        .burst_size = 5,
+    };
+
+    var limiter = try RateLimiter.init(allocator, config);
+    defer limiter.deinit();
+
+    const address = try net.Address.parseIp4("172.16.0.1", 8080);
+
+    // Make some requests
+    _ = try limiter.checkLimit(address);
+
+    // Run cleanup
+    try limiter.cleanup();
+
+    // Should still be able to make requests
+    const allowed = try limiter.checkLimit(address);
+    try std.testing.expect(allowed);
+}
+
+test "rate limiter ipv6 addresses" {
+    const allocator = std.testing.allocator;
+
+    const config = Config.RateLimitConfig{
+        .requests_per_minute = 10,
+        .burst_size = 5,
+    };
+
+    var limiter = try RateLimiter.init(allocator, config);
+    defer limiter.deinit();
+
+    const address = try net.Address.parseIp6("::1", 8080);
+
+    // Should handle IPv6 addresses
+    for (0..3) |_| {
+        const allowed = try limiter.checkLimit(address);
+        try std.testing.expect(allowed);
+    }
+}
+
+test "rate limiter initialization" {
+    const allocator = std.testing.allocator;
+
+    const config = Config.RateLimitConfig{
+        .requests_per_minute = 100,
+        .burst_size = 20,
+    };
+
+    var limiter = try RateLimiter.init(allocator, config);
+    defer limiter.deinit();
+
+    try std.testing.expectEqual(@as(u32, 100), limiter.config.requests_per_minute);
+    try std.testing.expectEqual(@as(u32, 20), limiter.config.burst_size);
+}
+
+test "rate limiter high load" {
+    const allocator = std.testing.allocator;
+
+    const config = Config.RateLimitConfig{
+        .requests_per_minute = 100,
+        .burst_size = 50,
+    };
+
+    var limiter = try RateLimiter.init(allocator, config);
+    defer limiter.deinit();
+
+    const address = try net.Address.parseIp4("203.0.113.1", 8080);
+
+    // Simulate high load
+    var allowed_count: u32 = 0;
+    for (0..150) |_| {
+        const allowed = try limiter.checkLimit(address);
+        if (allowed) {
+            allowed_count += 1;
+        }
+    }
+
+    // Should have allowed up to the limit
+    try std.testing.expect(allowed_count == 100);
+}

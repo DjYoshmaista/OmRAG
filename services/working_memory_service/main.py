@@ -10,10 +10,9 @@ from typing import Any, Optional, Dict
 
 from aiohttp import web
 # Import shared monitoring utilities
-import sys
-import os
 import time
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../shared/utils/python"))
+from config import load_config
+from working_memory import WorkingMemory
 from shared.utils.python import (
     configure_logging,
     get_logger,

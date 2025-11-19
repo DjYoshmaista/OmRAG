@@ -10,6 +10,12 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class MilvusConfig(BaseSettings):
     """Milvus connection configuration."""
 
+    model_config = SettingsConfigDict(
+        env_prefix="VECTOR_STORE_MILVUS__",
+        env_file=".env",
+        env_file_encoding="utf-8",
+    )
+
     host: str = Field(default="localhost", description="Milvus host")
     port: int = Field(default=19530, description="Milvus port")
     user: Optional[str] = Field(default=None, description="Milvus username")

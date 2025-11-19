@@ -10,11 +10,8 @@ from datetime import datetime, timedelta
 import time
 
 from aiohttp import web
-import sys
-import os
 
 # Import shared monitoring utilities
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../shared/utils/python"))
 from shared.utils.python import (
     configure_logging,
     get_logger,
@@ -154,7 +151,7 @@ class MonitoringAggregatorService:
         metrics_output = get_metrics()
         return web.Response(
             body=metrics_output,
-            content_type=get_metrics_content_type()
+            content_type="text/plain; version=0.0.4"
         )
 
     async def get_overview(self, request: web.Request) -> web.Response:

@@ -1,5 +1,3 @@
-version: '3.8'
-
 services:
   # Infrastructure Services
   redis:
@@ -52,6 +50,7 @@ services:
   milvus:
     image: milvusdb/milvus:v2.3.3
     container_name: orag-milvus
+    command: ["milvus", "run", "standalone"]
     depends_on:
       - milvus-etcd
       - milvus-minio
@@ -109,6 +108,7 @@ services:
       - "8002:8002"
     volumes:
       - ./services/embedding_service:/app
+      - ./shared:/app/shared
       - embedding_cache:/app/cache
     networks:
       - orag-network
@@ -201,6 +201,7 @@ services:
       - "8006:8006"
     volumes:
       - ./services/caching_service:/app
+      - ./shared:/app/shared
     networks:
       - orag-network
     restart: unless-stopped
@@ -224,6 +225,7 @@ services:
       - "8007:8007"
     volumes:
       - ./services/memory_manager_service:/app
+      - ./shared:/app/shared
       - rl_models:/app/models
     networks:
       - orag-network
@@ -250,6 +252,7 @@ services:
       - "8008:8008"
     volumes:
       - ./services/consolidation_service:/app
+      - ./shared:/app/shared
     networks:
       - orag-network
     restart: unless-stopped
@@ -272,6 +275,7 @@ services:
       - "8009:8009"
     volumes:
       - ./services/distillation_service:/app
+      - ./shared:/app/shared
     networks:
       - orag-network
     restart: unless-stopped
@@ -302,6 +306,7 @@ services:
       - "8010:8010"
     volumes:
       - ./services/meta_planner_service:/app
+      - ./shared:/app/shared
     networks:
       - orag-network
     restart: unless-stopped
@@ -337,6 +342,7 @@ services:
       - "8011:8011"
     volumes:
       - ./services/executor_service:/app
+      - ./shared:/app/shared
       - executor_workspace:/app/workspace
     networks:
       - orag-network
@@ -453,13 +459,14 @@ services:
     restart: unless-stopped
 
   promtail:
-    image: grafana/promtail:2.9.3
+    image: grafana/promtail:3.3.2
     container_name: orag-promtail
     command: -config.file=/etc/promtail/promtail-config.yml
     volumes:
       - ./monitoring/promtail/promtail-config.yml:/etc/promtail/promtail-config.yml
       - /var/log:/var/log
       - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
     networks:
       - orag-network
     restart: unless-stopped

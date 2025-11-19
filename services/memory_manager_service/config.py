@@ -10,6 +10,12 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class RLConfig(BaseSettings):
     """Reinforcement Learning configuration."""
 
+    model_config = SettingsConfigDict(
+        env_prefix="MEMORY_MANAGER_RL__",
+        env_file=".env",
+        env_file_encoding="utf-8",
+    )
+
     algorithm: str = Field(default="PPO", description="RL algorithm (PPO, SAC, DQN)")
     learning_rate: float = Field(default=3e-4, description="Learning rate")
     gamma: float = Field(default=0.99, description="Discount factor")
@@ -21,6 +27,12 @@ class RLConfig(BaseSettings):
 
 class MemoryServiceConfig(BaseSettings):
     """Memory service endpoints configuration."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="MEMORY_MANAGER_MEMORY_SERVICES__",
+        env_file=".env",
+        env_file_encoding="utf-8",
+    )
 
     working_memory_url: str = Field(
         default="http://localhost:8003",
@@ -38,6 +50,12 @@ class MemoryServiceConfig(BaseSettings):
 
 class ConsolidationConfig(BaseSettings):
     """Consolidation policy configuration."""
+
+    model_config = SettingsConfigDict(
+        env_prefix="MEMORY_MANAGER_CONSOLIDATION__",
+        env_file=".env",
+        env_file_encoding="utf-8",
+    )
 
     min_episodes: int = Field(default=10, description="Minimum episodes for consolidation")
     similarity_threshold: float = Field(default=0.8, description="Similarity threshold for clustering")

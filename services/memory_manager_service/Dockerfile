@@ -1,4 +1,4 @@
-FROM python:3.11-slim
+FROM python:3.13-slim
 
 WORKDIR /app
 
@@ -9,10 +9,12 @@ RUN apt-get update && apt-get install -y \
     && rm -rf /var/lib/apt/lists/*
 
 # Copy requirements
-COPY services/memory_manager_service/requirements.txt .
+COPY services/memory_manager_service/requirements.txt ./service_requirements.txt
+COPY shared/utils/python/requirements.txt ./shared_requirements.txt
 
 # Install Python dependencies
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -r shared_requirements.txt && \
+    pip install --no-cache-dir -r service_requirements.txt
 
 # Copy service code
 COPY services/memory_manager_service/ .

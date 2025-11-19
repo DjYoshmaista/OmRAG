@@ -5,7 +5,7 @@ Manages configuration for plan execution, tool settings, and service integration
 """
 
 from pydantic import Field
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 from typing import Dict, Any
 
 
@@ -67,8 +67,11 @@ class ToolConfig(BaseSettings):
         description="Maximum web response size in MB"
     )
 
-    class Config:
-        env_prefix = "EXECUTOR_TOOL__"
+    model_config = SettingsConfigDict(
+        env_prefix="EXECUTOR_TOOL__",
+        env_file=".env",
+        env_file_encoding="utf-8",
+    )
 
 
 class ExecutionConfig(BaseSettings):
@@ -99,8 +102,11 @@ class ExecutionConfig(BaseSettings):
         description="Continue executing remaining subtasks after error"
     )
 
-    class Config:
-        env_prefix = "EXECUTOR_EXECUTION__"
+    model_config = SettingsConfigDict(
+        env_prefix="EXECUTOR_EXECUTION__",
+        env_file=".env",
+        env_file_encoding="utf-8",
+    )
 
 
 class MemoryServiceConfig(BaseSettings):
@@ -119,8 +125,11 @@ class MemoryServiceConfig(BaseSettings):
         description="Embedding Service URL"
     )
 
-    class Config:
-        env_prefix = "EXECUTOR_MEMORY__"
+    model_config = SettingsConfigDict(
+        env_prefix="EXECUTOR_MEMORY__",
+        env_file=".env",
+        env_file_encoding="utf-8",
+    )
 
 
 class ServiceConfig(BaseSettings):
@@ -147,9 +156,14 @@ class ServiceConfig(BaseSettings):
     execution: ExecutionConfig = Field(default_factory=ExecutionConfig)
     memory: MemoryServiceConfig = Field(default_factory=MemoryServiceConfig)
 
-    class Config:
-        env_prefix = "EXECUTOR_"
+    model_config = SettingsConfigDict(
+        env_prefix="EXECUTOR_",
+        env_file=".env",
+        env_file_encoding="utf-8",
+    )
 
+def load_config():
+    return ServiceConfig()
 
 # Global config instance
 config = ServiceConfig()

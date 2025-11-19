@@ -6,13 +6,12 @@ Provides HTTP API for storing and retrieving abstracted principles and patterns.
 
 import asyncio
 import logging
-
 from aiohttp import web
+
 # Import shared monitoring utilities
-import sys
-import os
 import time
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../shared/utils/python"))
+from config import load_config
+from semantic_memory import SemanticMemory
 from shared.utils.python import (
     configure_logging,
     get_logger,
@@ -40,9 +39,6 @@ event_logger = EventLogger("semantic-memory")
 # Set service info
 set_service_info("semantic-memory", "1.0.0", tier="memory")
 set_service_health("semantic-memory", True)
-
-
-
 
 @web.middleware
 async def metrics_middleware(request, handler):
@@ -92,7 +88,6 @@ async def metrics_middleware(request, handler):
         ).dec()
 
         logger.info("request_completed", method=method, endpoint=endpoint, status=status, duration=duration)
-
 
 class SemanticMemoryService:
     """Main service class for Semantic Memory API."""
@@ -341,12 +336,10 @@ class SemanticMemoryService:
         finally:
             asyncio.run(self.stop())
 
-
 def main():
     """Main entry point."""
     service = SemanticMemoryService()
     service.run()
-
 
 if __name__ == "__main__":
     main()

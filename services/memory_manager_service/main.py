@@ -8,19 +8,17 @@ The RL agent learns to optimize:
 - Cache warming strategies
 - Memory cleanup policies
 """
-
+import httpx
 import asyncio
 import logging
 import os
 from typing import Any, Dict, Optional
 from datetime import datetime
-
+from config import load_config
 from aiohttp import web
-# Import shared monitoring utilities
-import sys
-import os
 import time
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../shared/utils/python"))
+
+# Import shared monitoring utilities
 from shared.utils.python import (
     configure_logging,
     get_logger,
@@ -34,6 +32,7 @@ from shared.utils.python import (
     HTTP_REQUEST_DURATION_SECONDS,
     HTTP_REQUESTS_IN_PROGRESS,
 )
+from rl_agent import RLMemoryAgent
 
 # Configure structured logging
 configure_logging(

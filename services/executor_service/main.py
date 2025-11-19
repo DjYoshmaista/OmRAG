@@ -3,12 +3,15 @@ Executor Service
 
 HTTP service for executing plans and tracking execution trajectories.
 """
-
-# Import shared monitoring utilities
-import sys
-import os
+from pathlib import Path
 import time
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../shared/utils/python"))
+from aiohttp import web
+from config import load_config
+from executor import PlanExecutor
+
+config = load_config()
+from tools import create_tool_registry
+# Import shared monitoring utilities
 from shared.utils.python import (
     configure_logging,
     get_logger,

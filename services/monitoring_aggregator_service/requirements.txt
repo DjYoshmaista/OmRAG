@@ -1,7 +1,7 @@
 # Monitoring Aggregator Service Requirements
 
 # Web framework
-aiohttp>=3.9.0
+aiohttp
 
 # HTTP client
 httpx>=0.25.0

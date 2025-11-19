@@ -10,6 +10,12 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 class RedisConfig(BaseSettings):
     """Redis connection configuration."""
 
+    model_config = SettingsConfigDict(
+        env_prefix="WORKING_MEMORY_REDIS__",
+        env_file=".env",
+        env_file_encoding="utf-8",
+    )
+
     host: str = Field(default="localhost", description="Redis host")
     port: int = Field(default=6379, description="Redis port")
     db: int = Field(default=0, description="Redis database number")

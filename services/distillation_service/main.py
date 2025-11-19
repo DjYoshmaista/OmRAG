@@ -7,10 +7,9 @@ Provides HTTP API for retrieval ranking and optimization.
 from typing import Any, Dict, Optional
 from aiohttp import web
 # Import shared monitoring utilities
-import sys
-import os
+from config import load_config
 import time
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../shared/utils/python"))
+from distiller import Distiller
 from shared.utils.python import (
     configure_logging,
     get_logger,
@@ -38,9 +37,6 @@ event_logger = EventLogger("distillation")
 # Set service info
 set_service_info("distillation", "1.0.0", tier="intelligence")
 set_service_health("distillation", True)
-
-
-
 
 @web.middleware
 async def metrics_middleware(request, handler):
@@ -90,7 +86,6 @@ async def metrics_middleware(request, handler):
         ).dec()
 
         logger.info("request_completed", method=method, endpoint=endpoint, status=status, duration=duration)
-
 
 class DistillationService:
     """Main service class for Distillation Service API."""
@@ -545,12 +540,10 @@ class DistillationService:
             port=self.config.port,
         )
 
-
 def main():
     """Main entry point."""
     service = DistillationService()
     service.run()
-
 
 if __name__ == "__main__":
     main()

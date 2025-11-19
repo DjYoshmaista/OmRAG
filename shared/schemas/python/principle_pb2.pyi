@@ -1,9 +1,12 @@
+import datetime
+
 from google.protobuf import timestamp_pb2 as _timestamp_pb2
 import common_pb2 as _common_pb2
 from google.protobuf.internal import containers as _containers
 from google.protobuf import descriptor as _descriptor
 from google.protobuf import message as _message
-from typing import ClassVar as _ClassVar, Iterable as _Iterable, Mapping as _Mapping, Optional as _Optional, Union as _Union
+from collections.abc import Iterable as _Iterable, Mapping as _Mapping
+from typing import ClassVar as _ClassVar, Optional as _Optional, Union as _Union
 
 DESCRIPTOR: _descriptor.FileDescriptor
 
@@ -79,7 +82,7 @@ class Principle(_message.Message):
     source_episode_ids: _containers.RepeatedScalarFieldContainer[str]
     synthesis_method: str
     synthesis_metrics: _containers.ScalarMap[str, float]
-    def __init__(self, id: _Optional[str] = ..., created_at: _Optional[_Union[_timestamp_pb2.Timestamp, _Mapping]] = ..., updated_at: _Optional[_Union[_timestamp_pb2.Timestamp, _Mapping]] = ..., title: _Optional[str] = ..., description: _Optional[str] = ..., category: _Optional[str] = ..., domain: _Optional[str] = ..., confidence: _Optional[float] = ..., quality_score: _Optional[float] = ..., episode_count: _Optional[int] = ..., consolidation_strength: _Optional[float] = ..., parent_principle_ids: _Optional[_Iterable[str]] = ..., child_principle_ids: _Optional[_Iterable[str]] = ..., related_principle_ids: _Optional[_Iterable[str]] = ..., applicable_contexts: _Optional[_Iterable[str]] = ..., tags: _Optional[_Iterable[str]] = ..., metadata: _Optional[_Mapping[str, str]] = ..., embedding: _Optional[_Iterable[float]] = ..., retrieval_count: _Optional[int] = ..., application_count: _Optional[int] = ..., success_rate: _Optional[float] = ..., version: _Optional[int] = ..., is_active: bool = ..., is_archived: bool = ..., archived_at: _Optional[_Union[_timestamp_pb2.Timestamp, _Mapping]] = ..., source_episode_ids: _Optional[_Iterable[str]] = ..., synthesis_method: _Optional[str] = ..., synthesis_metrics: _Optional[_Mapping[str, float]] = ...) -> None: ...
+    def __init__(self, id: _Optional[str] = ..., created_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., updated_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., title: _Optional[str] = ..., description: _Optional[str] = ..., category: _Optional[str] = ..., domain: _Optional[str] = ..., confidence: _Optional[float] = ..., quality_score: _Optional[float] = ..., episode_count: _Optional[int] = ..., consolidation_strength: _Optional[float] = ..., parent_principle_ids: _Optional[_Iterable[str]] = ..., child_principle_ids: _Optional[_Iterable[str]] = ..., related_principle_ids: _Optional[_Iterable[str]] = ..., applicable_contexts: _Optional[_Iterable[str]] = ..., tags: _Optional[_Iterable[str]] = ..., metadata: _Optional[_Mapping[str, str]] = ..., embedding: _Optional[_Iterable[float]] = ..., retrieval_count: _Optional[int] = ..., application_count: _Optional[int] = ..., success_rate: _Optional[float] = ..., version: _Optional[int] = ..., is_active: bool = ..., is_archived: bool = ..., archived_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., source_episode_ids: _Optional[_Iterable[str]] = ..., synthesis_method: _Optional[str] = ..., synthesis_metrics: _Optional[_Mapping[str, float]] = ...) -> None: ...
 
 class PrincipleFilter(_message.Message):
     __slots__ = ("active_only", "exclude_archived", "categories", "domains", "tags", "min_confidence", "min_quality_score", "min_episode_count", "min_retrieval_count", "min_success_rate", "created_after", "created_before", "updated_after", "parent_principle_ids", "source_episode_ids", "text_search", "limit", "offset")
@@ -119,7 +122,7 @@ class PrincipleFilter(_message.Message):
     text_search: str
     limit: int
     offset: int
-    def __init__(self, active_only: bool = ..., exclude_archived: bool = ..., categories: _Optional[_Iterable[str]] = ..., domains: _Optional[_Iterable[str]] = ..., tags: _Optional[_Iterable[str]] = ..., min_confidence: _Optional[float] = ..., min_quality_score: _Optional[float] = ..., min_episode_count: _Optional[int] = ..., min_retrieval_count: _Optional[int] = ..., min_success_rate: _Optional[float] = ..., created_after: _Optional[_Union[_timestamp_pb2.Timestamp, _Mapping]] = ..., created_before: _Optional[_Union[_timestamp_pb2.Timestamp, _Mapping]] = ..., updated_after: _Optional[_Union[_timestamp_pb2.Timestamp, _Mapping]] = ..., parent_principle_ids: _Optional[_Iterable[str]] = ..., source_episode_ids: _Optional[_Iterable[str]] = ..., text_search: _Optional[str] = ..., limit: _Optional[int] = ..., offset: _Optional[int] = ...) -> None: ...
+    def __init__(self, active_only: bool = ..., exclude_archived: bool = ..., categories: _Optional[_Iterable[str]] = ..., domains: _Optional[_Iterable[str]] = ..., tags: _Optional[_Iterable[str]] = ..., min_confidence: _Optional[float] = ..., min_quality_score: _Optional[float] = ..., min_episode_count: _Optional[int] = ..., min_retrieval_count: _Optional[int] = ..., min_success_rate: _Optional[float] = ..., created_after: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., created_before: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., updated_after: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., parent_principle_ids: _Optional[_Iterable[str]] = ..., source_episode_ids: _Optional[_Iterable[str]] = ..., text_search: _Optional[str] = ..., limit: _Optional[int] = ..., offset: _Optional[int] = ...) -> None: ...
 
 class StorePrincipleRequest(_message.Message):
     __slots__ = ("principle", "auto_generate_embedding", "validate_relationships", "check_duplicates")

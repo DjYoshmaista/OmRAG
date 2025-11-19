@@ -2,7 +2,7 @@
 
 # ML/AI frameworks
 torch>=2.1.0
-transformers>=4.35.0
+transformers<5.0.0
 sentence-transformers>=2.2.0
 
 # ONNX for optimized inference
@@ -10,7 +10,7 @@ onnxruntime>=1.16.0
 onnx>=1.15.0
 
 # Async HTTP
-aiohttp>=3.9.0
+aiohttp
 asyncio
 
 # Configuration

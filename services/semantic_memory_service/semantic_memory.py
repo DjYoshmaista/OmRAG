@@ -28,10 +28,7 @@ from sentence_transformers import SentenceTransformer
 from config import ServiceConfig
 
 # Import Protocol Buffer Principle schema
-import sys
-import os
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../../shared/schemas/python"))
-from principle_pb2 import Principle
+from shared.schemas.python.principle_pb2 import Principle
 
 
 logger = logging.getLogger(__name__)

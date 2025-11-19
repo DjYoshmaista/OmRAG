@@ -1,10 +1,13 @@
+import datetime
+
 from google.protobuf import timestamp_pb2 as _timestamp_pb2
 import common_pb2 as _common_pb2
 from google.protobuf.internal import containers as _containers
 from google.protobuf.internal import enum_type_wrapper as _enum_type_wrapper
 from google.protobuf import descriptor as _descriptor
 from google.protobuf import message as _message
-from typing import ClassVar as _ClassVar, Iterable as _Iterable, Mapping as _Mapping, Optional as _Optional, Union as _Union
+from collections.abc import Iterable as _Iterable, Mapping as _Mapping
+from typing import ClassVar as _ClassVar, Optional as _Optional, Union as _Union
 
 DESCRIPTOR: _descriptor.FileDescriptor
 
@@ -174,7 +177,7 @@ class MemoryOperation(_message.Message):
     tags: _containers.RepeatedScalarFieldContainer[str]
     depends_on: _containers.RepeatedScalarFieldContainer[str]
     blocks: _containers.RepeatedScalarFieldContainer[str]
-    def __init__(self, id: _Optional[str] = ..., created_at: _Optional[_Union[_timestamp_pb2.Timestamp, _Mapping]] = ..., executed_at: _Optional[_Union[_timestamp_pb2.Timestamp, _Mapping]] = ..., completed_at: _Optional[_Union[_timestamp_pb2.Timestamp, _Mapping]] = ..., type: _Optional[_Union[OperationType, str]] = ..., status: _Optional[_Union[OperationStatus, str]] = ..., source_service: _Optional[str] = ..., description: _Optional[str] = ..., parameters: _Optional[_Mapping[str, str]] = ..., target_ids: _Optional[_Iterable[str]] = ..., session_id: _Optional[str] = ..., user_id: _Optional[str] = ..., request_id: _Optional[str] = ..., success: bool = ..., result_message: _Optional[str] = ..., results: _Optional[_Mapping[str, str]] = ..., warnings: _Optional[_Iterable[str]] = ..., execution_time_ms: _Optional[float] = ..., memory_impacted: _Optional[int] = ..., performance_metrics: _Optional[_Mapping[str, float]] = ..., error_code: _Optional[str] = ..., error_message: _Optional[str] = ..., error_details: _Optional[str] = ..., error_stack: _Optional[_Iterable[str]] = ..., retry_count: _Optional[int] = ..., max_retries: _Optional[int] = ..., next_retry_at: _Optional[_Union[_timestamp_pb2.Timestamp, _Mapping]] = ..., metadata: _Optional[_Mapping[str, str]] = ..., priority: _Optional[int] = ..., tags: _Optional[_Iterable[str]] = ..., depends_on: _Optional[_Iterable[str]] = ..., blocks: _Optional[_Iterable[str]] = ...) -> None: ...
+    def __init__(self, id: _Optional[str] = ..., created_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., executed_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., completed_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., type: _Optional[_Union[OperationType, str]] = ..., status: _Optional[_Union[OperationStatus, str]] = ..., source_service: _Optional[str] = ..., description: _Optional[str] = ..., parameters: _Optional[_Mapping[str, str]] = ..., target_ids: _Optional[_Iterable[str]] = ..., session_id: _Optional[str] = ..., user_id: _Optional[str] = ..., request_id: _Optional[str] = ..., success: bool = ..., result_message: _Optional[str] = ..., results: _Optional[_Mapping[str, str]] = ..., warnings: _Optional[_Iterable[str]] = ..., execution_time_ms: _Optional[float] = ..., memory_impacted: _Optional[int] = ..., performance_metrics: _Optional[_Mapping[str, float]] = ..., error_code: _Optional[str] = ..., error_message: _Optional[str] = ..., error_details: _Optional[str] = ..., error_stack: _Optional[_Iterable[str]] = ..., retry_count: _Optional[int] = ..., max_retries: _Optional[int] = ..., next_retry_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., metadata: _Optional[_Mapping[str, str]] = ..., priority: _Optional[int] = ..., tags: _Optional[_Iterable[str]] = ..., depends_on: _Optional[_Iterable[str]] = ..., blocks: _Optional[_Iterable[str]] = ...) -> None: ...
 
 class ExecuteMemoryOperationRequest(_message.Message):
     __slots__ = ("type", "description", "parameters", "target_ids", "async_execution", "priority", "schedule_at", "timeout_seconds", "session_id", "user_id", "request_id", "depends_on", "wait_for_dependencies", "max_retries", "retry_delay_seconds", "exponential_backoff")
@@ -217,7 +220,7 @@ class ExecuteMemoryOperationRequest(_message.Message):
     max_retries: int
     retry_delay_seconds: float
     exponential_backoff: bool
-    def __init__(self, type: _Optional[_Union[OperationType, str]] = ..., description: _Optional[str] = ..., parameters: _Optional[_Mapping[str, str]] = ..., target_ids: _Optional[_Iterable[str]] = ..., async_execution: bool = ..., priority: _Optional[int] = ..., schedule_at: _Optional[_Union[_timestamp_pb2.Timestamp, _Mapping]] = ..., timeout_seconds: _Optional[int] = ..., session_id: _Optional[str] = ..., user_id: _Optional[str] = ..., request_id: _Optional[str] = ..., depends_on: _Optional[_Iterable[str]] = ..., wait_for_dependencies: bool = ..., max_retries: _Optional[int] = ..., retry_delay_seconds: _Optional[float] = ..., exponential_backoff: bool = ...) -> None: ...
+    def __init__(self, type: _Optional[_Union[OperationType, str]] = ..., description: _Optional[str] = ..., parameters: _Optional[_Mapping[str, str]] = ..., target_ids: _Optional[_Iterable[str]] = ..., async_execution: bool = ..., priority: _Optional[int] = ..., schedule_at: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., timeout_seconds: _Optional[int] = ..., session_id: _Optional[str] = ..., user_id: _Optional[str] = ..., request_id: _Optional[str] = ..., depends_on: _Optional[_Iterable[str]] = ..., wait_for_dependencies: bool = ..., max_retries: _Optional[int] = ..., retry_delay_seconds: _Optional[float] = ..., exponential_backoff: bool = ...) -> None: ...
 
 class ExecuteMemoryOperationResponse(_message.Message):
     __slots__ = ("operation_id", "success", "message", "status", "results", "warnings", "execution_time_ms", "performance_metrics", "error_code", "error_message", "scheduled_for", "estimated_completion")
@@ -259,7 +262,7 @@ class ExecuteMemoryOperationResponse(_message.Message):
     error_message: str
     scheduled_for: _timestamp_pb2.Timestamp
     estimated_completion: _timestamp_pb2.Timestamp
-    def __init__(self, operation_id: _Optional[str] = ..., success: bool = ..., message: _Optional[str] = ..., status: _Optional[_Union[OperationStatus, str]] = ..., results: _Optional[_Mapping[str, str]] = ..., warnings: _Optional[_Iterable[str]] = ..., execution_time_ms: _Optional[float] = ..., performance_metrics: _Optional[_Mapping[str, float]] = ..., error_code: _Optional[str] = ..., error_message: _Optional[str] = ..., scheduled_for: _Optional[_Union[_timestamp_pb2.Timestamp, _Mapping]] = ..., estimated_completion: _Optional[_Union[_timestamp_pb2.Timestamp, _Mapping]] = ...) -> None: ...
+    def __init__(self, operation_id: _Optional[str] = ..., success: bool = ..., message: _Optional[str] = ..., status: _Optional[_Union[OperationStatus, str]] = ..., results: _Optional[_Mapping[str, str]] = ..., warnings: _Optional[_Iterable[str]] = ..., execution_time_ms: _Optional[float] = ..., performance_metrics: _Optional[_Mapping[str, float]] = ..., error_code: _Optional[str] = ..., error_message: _Optional[str] = ..., scheduled_for: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., estimated_completion: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ...) -> None: ...
 
 class GetMemoryOperationRequest(_message.Message):
     __slots__ = ("operation_id", "include_details", "include_dependencies", "include_performance_metrics")
@@ -325,7 +328,7 @@ class ListMemoryOperationsRequest(_message.Message):
     offset: int
     sort_by: str
     sort_descending: bool
-    def __init__(self, type_filter: _Optional[_Union[OperationType, str]] = ..., status_filter: _Optional[_Union[OperationStatus, str]] = ..., source_service_filter: _Optional[str] = ..., session_id_filter: _Optional[str] = ..., user_id_filter: _Optional[str] = ..., created_after: _Optional[_Union[_timestamp_pb2.Timestamp, _Mapping]] = ..., created_before: _Optional[_Union[_timestamp_pb2.Timestamp, _Mapping]] = ..., executed_after: _Optional[_Union[_timestamp_pb2.Timestamp, _Mapping]] = ..., executed_before: _Optional[_Union[_timestamp_pb2.Timestamp, _Mapping]] = ..., success_only: bool = ..., failed_only: bool = ..., min_priority: _Optional[int] = ..., max_priority: _Optional[int] = ..., text_search: _Optional[str] = ..., limit: _Optional[int] = ..., offset: _Optional[int] = ..., sort_by: _Optional[str] = ..., sort_descending: bool = ...) -> None: ...
+    def __init__(self, type_filter: _Optional[_Union[OperationType, str]] = ..., status_filter: _Optional[_Union[OperationStatus, str]] = ..., source_service_filter: _Optional[str] = ..., session_id_filter: _Optional[str] = ..., user_id_filter: _Optional[str] = ..., created_after: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., created_before: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., executed_after: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., executed_before: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., success_only: bool = ..., failed_only: bool = ..., min_priority: _Optional[int] = ..., max_priority: _Optional[int] = ..., text_search: _Optional[str] = ..., limit: _Optional[int] = ..., offset: _Optional[int] = ..., sort_by: _Optional[str] = ..., sort_descending: bool = ...) -> None: ...
 
 class ListMemoryOperationsResponse(_message.Message):
     __slots__ = ("operations", "total_count", "success", "message", "returned_count", "next_offset", "has_more")
@@ -400,7 +403,7 @@ class RetryMemoryOperationResponse(_message.Message):
     success: bool
     message: str
     scheduled_for: _timestamp_pb2.Timestamp
-    def __init__(self, new_operation_id: _Optional[str] = ..., success: bool = ..., message: _Optional[str] = ..., scheduled_for: _Optional[_Union[_timestamp_pb2.Timestamp, _Mapping]] = ...) -> None: ...
+    def __init__(self, new_operation_id: _Optional[str] = ..., success: bool = ..., message: _Optional[str] = ..., scheduled_for: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ...) -> None: ...
 
 class BatchExecuteMemoryOperationsRequest(_message.Message):
     __slots__ = ("operations", "execute_in_parallel", "fail_fast", "max_concurrent", "batch_timeout_seconds")
@@ -471,7 +474,7 @@ class GetMemoryOperationStatisticsRequest(_message.Message):
     include_success_rates: bool
     include_temporal_trends: bool
     include_error_analysis: bool
-    def __init__(self, type_filter: _Optional[_Union[OperationType, str]] = ..., source_service_filter: _Optional[str] = ..., start_time: _Optional[_Union[_timestamp_pb2.Timestamp, _Mapping]] = ..., end_time: _Optional[_Union[_timestamp_pb2.Timestamp, _Mapping]] = ..., include_performance_metrics: bool = ..., include_success_rates: bool = ..., include_temporal_trends: bool = ..., include_error_analysis: bool = ...) -> None: ...
+    def __init__(self, type_filter: _Optional[_Union[OperationType, str]] = ..., source_service_filter: _Optional[str] = ..., start_time: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., end_time: _Optional[_Union[datetime.datetime, _timestamp_pb2.Timestamp, _Mapping]] = ..., include_performance_metrics: bool = ..., include_success_rates: bool = ..., include_temporal_trends: bool = ..., include_error_analysis: bool = ...) -> None: ...
 
 class GetMemoryOperationStatisticsResponse(_message.Message):
     __slots__ = ("statistics", "success", "message")

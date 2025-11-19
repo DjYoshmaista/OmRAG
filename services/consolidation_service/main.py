@@ -6,13 +6,11 @@ Provides HTTP API for triggering and monitoring consolidation tasks.
 
 import asyncio
 from typing import Any, Dict, Optional
-
+from config import load_config
 from aiohttp import web
-# Import shared monitoring utilities
-import sys
-import os
 import time
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../shared/utils/python"))
+
+# Import shared monitoring utilities
 from shared.utils.python import (
     configure_logging,
     get_logger,

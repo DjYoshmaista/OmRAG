@@ -123,8 +123,7 @@ class CircuitBreaker:
 
                 if self.failure_count >= self.failure_threshold:
                     self.state = "open"
-                    logger.error(f"Circuit breaker opened after {
-                                 self.failure_count} failed attempts")
+                    logger.error(f"Circuit breaker opened after {self.failure_count} failed attempts")
             raise
 
 
@@ -164,7 +163,7 @@ class BaseConnectionPool(ABC):
             while not self._closed:
                 try:
                     is_healthy = await self.health_check()
-                        self.metrics.last_health_check = datetime.now()
+                    self.metrics.last_health_check = datetime.now()
 
                     if is_healthy:
                         if self.metrics.status == ConnectionStatus.UNEHEALTHY:
@@ -238,8 +237,7 @@ class RedisConnectionPool(BaseConnectionPool):
                 self.metrics.status = ConnectionStatus.UNHEALTHY
 
             if self.metrics.status == ConnectionStatus.HEALTHY:
-                logger.info(f"Redis pool initialized: {
-                            self.config.host}:{self.config.port}")
+                logger.info(f"Redis pool initialized: {self.config.host}:{self.config.port}")
 
             # Start health check
             await self._start_health_check()
@@ -331,12 +329,11 @@ class MilvusConnectionPool(BaseConnectionPool):
             self.metrics.status = ConnectionStatus.INITIALIZING
 
             # Connect to Milvus
-            milvus_conns.connect(alias=self.alias, host=self.config.host, port=self.config.port, timeout=self.config.connection_timeout, user=self.config.extra_params.get("user", "")), password = self.config.extra_params.get("password", ""), secure = self.config.extra_params.get("secure", False))
+            milvus_conns.connect(alias=self.alias, host=self.config.host, port=self.config.port, timeout=self.config.connection_timeout, user=self.config.extra_params.get("user", ""), password=self.config.extra_params.get("password", ""), secure=self.config.extra_params.get("secure", False))
 
             self._initialized = True
             self.metrics.status = ConnectionStatus.HEALTHY
-            logger.info(f"Milvus connection established: {
-                        self.config.host}:{self.config.port}")
+            logger.info(f"Milvus connection established: {self.config.host}:{self.config.port}")
 
             # Start health check
             await self._start_health_check()
@@ -368,8 +365,7 @@ class MilvusConnectionPool(BaseConnectionPool):
         try:
             # Use Milvus util to check if server is ready
             milvus_util.get_server_version(using=self._alias)
-            logger.debug(f"Milvus server running!\nServer Version: {
-                         milvus_util.get_server_version(using=self._alias)}")
+            logger.debug(f"Milvus server running!\nServer Version: {milvus_util.get_server_version(using=self._alias)}")
             return True
         except Exception as e:
             logger.error(f"Milvus health check failed: {e}")
@@ -411,7 +407,7 @@ class MilvusConnectionPool(BaseConnectionPool):
 class ConnectionPoolManager:
     # Manages multiple connection pools
     def __init__(self):
-        self._pools: Dict[str, BaseConnectionPool[] = {}
+        self._pools: Dict[str, BaseConnectionPool] = {}
         self._initialized = False
 
     async def add_redis_pool(self, name: str, config: PoolConfig) -> None:
@@ -481,11 +477,9 @@ class ConnectionPoolManager:
         results = {}
         for name, pool in self._pools.items():
             try:
-                logger.debug(f"Checking to see if pool {
-                             name} connection health is good...")
+                logger.debug(f"Checking to see if pool {name} connection health is good...")
                 is_healthy = await pool.health_check()
-                logger.debug(f"Pool health for pool `{
-                             name}` retrieved!  Pool status: `{is_healthy}`")
+                logger.debug(f"Pool health for pool `{name}` retrieved!  Pool status: `{is_healthy}`")
                 results[name] = is_healthy
             except Exception as e:
                 logger.error(f"Health check failed for pool `{name}`: `{e}`")
@@ -537,9 +531,9 @@ async def initialize_pools(config: Dict[str, Dict[str, Any]]) -> None:
             await manager.add_redis_pool(pool_name, config_obj)
         elif pool_type == "milvus":
             await manager.add_milvus_pool(pool_name, config_obj)
-        else: rasie ValueError(f"Unknown pool type {pool_type} for pool {pool_name} with config:\n{config_obj}")
-        logger.debug(f"Added Redis pool `{pool_name}` to pool manager `{
-                     manager}`with config:\n`{config_obj}`")
+        else:
+            raise ValueError(f"Unknown pool type {pool_type} for pool {pool_name} with config:\n{config_obj}")
+        logger.debug(f"Added Redis pool `{pool_name}` to pool manager `{manager}`with config:\n`{config_obj}`")
         logger.info(f"Initialized {len(config)} connection pools")
 
 

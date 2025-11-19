@@ -1,0 +1,48 @@
+# Omega-RAG (O-RAG) Machine Learning Requirements
+# ML/AI dependencies for embedding, RL, and intelligence services
+# Install with: pip install -r requirements.txt -r requirements-ml.txt
+#
+# WARNING: These are large packages (PyTorch, Transformers)
+# Total download size: ~5-8 GB
+
+# ========================================
+# Deep Learning Frameworks
+# ========================================
+# PyTorch (CPU version - use torch index for GPU)
+# torch>=2.1.0,<3.0.0
+# For GPU CUDA v13:
+torch>=2.5.0 --index-url https://download.pytorch.org/whl/cu128
+# For GPU support on CUDA 11.8:
+# torch>=2.1.0+cu118 --index-url https://download.pytorch.org/whl/cu118
+
+# ========================================
+# Natural Language Processing
+# ========================================
+transformers>=4.35.0
+sentence-transformers>=2.2.0
+
+# ========================================
+# ONNX for Optimized Inference
+# ========================================
+onnx>=1.15.0
+# onnxruntime>=1.16.0
+# For GPU ONNX runtime:
+onnxruntime-gpu>=1.16.0
+
+# ========================================
+# Reinforcement Learning
+# ========================================
+stable-baselines3>=2.2.0
+gymnasium>=0.29.0
+
+# ========================================
+# Machine Learning & Clustering
+# ========================================
+scikit-learn>=1.3.0
+hdbscan>=0.8.33
+
+# ========================================
+# LLM API Clients
+# ========================================
+openai>=1.6.1
+anthropic>=0.7.7
