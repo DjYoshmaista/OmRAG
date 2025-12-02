@@ -3,6 +3,7 @@ Executor Service
 
 HTTP service for executing plans and tracking execution trajectories.
 """
+from dataclasses import asdict
 from pathlib import Path
 import time
 from aiohttp import web

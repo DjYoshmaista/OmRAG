@@ -5,7 +5,7 @@ package omega_rag.memory;
 option go_package = "github.com/omega-rag/orag/shared/schemas/go/retrieval_request";
 
 import "google/protobuf/timestamp.proto";
-import "common.proto";
+import "omrag_common.proto";
 
 // RetrievalRequest represents any request to retrieve information
 // from memory systems (episodic, semantic, working memory)

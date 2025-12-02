@@ -38,7 +38,7 @@ pub const ApiGateway = struct {
     pub fn start(self: *ApiGateway) !void {
         const address = try net.Address.parseIp(self.config.host, self.config.port);
 
-        std.log.info("API Gateway starting on {s}:{d}", .{ self.config.host, self.config.port });
+        std.log.info("API Gateway starting on {s}:{d} (rate_limit: {d}/{d})", .{ self.config.host, self.config.port, self.config.rate_limit.requests_per_minute, self.config.rate_limit.burst_size });
 
         var server = try address.listen(.{
             .reuse_address = true,
@@ -49,17 +49,21 @@ pub const ApiGateway = struct {
 
         std.log.info("API Gateway listening on {s}:{d}", .{ self.config.host, self.config.port });
 
+        var connection_count: u64 = 0;
         while (true) {
+            connection_count += 1;
             const connection = try server.accept();
 
+            std.log.debug("Connection {d} accepted from {any}", .{ connection_count, connection.address });
+
             // Handle connection in a separate task/thread (simplified for now)
-            self.handleConnection(connection) catch |err| {
-                std.log.err("Error handling connection: {}", .{err});
+            self.handleConnection(connection, connection_count) catch |err| {
+                std.log.err("Connection {d} error: {} (client: {any})", .{ connection_count, @errorName(err), connection.address });
             };
         }
     }
 
-    fn handleConnection(self: *ApiGateway, connection: net.Server.Connection) !void {
+    fn handleConnection(self: *ApiGateway, connection: net.Server.Connection, connection_id: u64) !void {
         defer connection.stream.close();
 
         var buffer: [8192]u8 = undefined;
@@ -69,16 +73,18 @@ pub const ApiGateway = struct {
 
         // Parse HTTP request (simplified)
         const request_line = std.mem.sliceTo(buffer[0..bytes_read], '\n');
-        std.log.debug("Request: {s}", .{request_line});
+        std.log.debug("conn_{d}: Request: {s}", .{ connection_id, request_line });
 
         // Apply rate limiting
         const client_ip = connection.address;
         if (!try self.rate_limiter.checkLimit(client_ip)) {
+            std.log.warn("conn_{d}: Rate limited for {any}", .{ connection_id, client_ip });
             try self.sendResponse(connection.stream, 429, "Too Many Requests");
             return;
         }
 
         // Route the request
+        std.log.debug("conn_{d}: Routing request", .{connection_id});
         try self.sendResponse(connection.stream, 200, "API Gateway is running");
     }
 
@@ -93,16 +99,14 @@ pub const ApiGateway = struct {
         };
 
         var response_buffer: [4096]u8 = undefined;
-        const response = try std.fmt.bufPrint(&response_buffer,
-            "HTTP/1.1 {d} {s}\r\n" ++
+        const response = try std.fmt.bufPrint(&response_buffer, "HTTP/1.1 {d} {s}\r\n" ++
             "Content-Type: application/json\r\n" ++
             "Content-Length: {d}\r\n" ++
             "Connection: close\r\n" ++
             "\r\n" ++
-            "{s}",
-            .{ status, status_text, body.len, body }
-        );
+            "{s}", .{ status, status_text, body.len, body });
 
+        std.log.debug("Sending response: {d} {s} (body_len: {d})", .{ status, status_text, body.len });
         try stream.writeAll(response);
     }
 };

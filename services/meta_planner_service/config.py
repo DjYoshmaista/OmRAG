@@ -70,6 +70,9 @@ class MemoryServiceConfig(BaseSettings):
         description="Embedding Service URL"
     )
 
+# Backward compatibility alias used in tests
+MemoryConfig = MemoryServiceConfig
+
 
 class PlanningConfig(BaseSettings):
     """Planning behavior configuration."""

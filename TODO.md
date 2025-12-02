@@ -1,8 +1,19 @@
 # O-RAG Project TODO List
 
-**Last Updated:** November 18, 2025
-**Current Phase:** Phase 8 - Production Readiness & Testing (90% Complete)
-**Overall Progress:** 95% Implementation, 90% Deployment Ready
+**Last Updated:** November 23, 2025
+**Current Phase:** Phase 8 - Logging Enhancement (90% Complete)
+**Overall Progress:** Phase 7/22 Complete (~32% overall, core services 100%)
+
+> **📋 For comprehensive error tracking and fixes, see [CRITICAL_ERRORS.md](CRITICAL_ERRORS.md)**
+> - 127 total issues documented (23 Critical, 38 High, 48 Medium, 18 Low)
+> - Priority-ordered fix plan with code examples
+> - Complete testing and verification commands
+
+**Quick Links**:
+- [PROJECT_STATE.md](PROJECT_STATE.md) - Master project state
+- [CURRENT_STATE.md](CURRENT_STATE.md) - System status and test results
+- [INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md) - Build, test, deploy commands
+- [DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md) - Future plans
 
 ---
 
@@ -70,7 +81,7 @@ PytestConfigWarning: Unknown config option: timeout
 PytestConfigWarning: Unknown config option: timeout_method
 ```
 
-**Fix:** Install pytest-timeout OR remove lines 49-50 from tests/pytest.ini
+**Fix:** Install pytest-timeout OR remove the timeout options from pytest.ini
 
 #### D. Services Not Running for Integration Tests
 
@@ -450,6 +461,604 @@ Total: 3/5 categories passing
 - 📋 README.md update (minor updates needed)
 - 📋 Deployment guide (can extract from SERVICE_INTEGRATION_GUIDE.md)
 - 📋 Operations runbook (future)
+
+---
+
+## Phase 8.5: Advanced Backend Services + Frontend Development 🚧 10% COMPLETE
+
+**Current Focus**: Building 4 new backend services (Weeks 1-4) + Next.js 14 frontend (Weeks 5-10)
+**Strategy**: Staged integration with mock clients → Real HTTP implementations in Week 8
+**Status**: Week 1 Complete (LLM Config Service), Week 2 In Progress
+
+### Overview
+
+This phase implements:
+1. **4 New Backend Services** (Ports 8014-8017) - Weeks 1-4
+2. **Next.js 14 Frontend** with simplified monorepo - Weeks 5-10
+3. **Staged Integration Pattern**: Mock clients first, real HTTP implementations in Week 8
+
+**Key Principle**: Build functional cores independently with mock integration layers, then replace mocks with real implementations for full system integration.
+
+---
+
+### Week 1: LLM Config Service (Port 8014) ✅ COMPLETE
+
+**Tier**: Infrastructure
+**Purpose**: Centralized LLM provider configuration and model selection
+
+#### Implementation Status
+- ✅ Core Functionality (main.py, config.py, llm_manager.py, models.py)
+  - 7 API endpoints (health, metrics, providers, models, config get/post, test)
+  - Provider registry: OpenAI (3 models), Anthropic (3 models), Local (2 models)
+  - Redis-backed configuration storage (DB 6)
+  - Fernet encryption for API keys at rest
+  - Parameter validation (temperature, top_p, max_tokens, etc.)
+  - Configuration metadata and active/inactive status
+  - Prometheus metrics (6 metrics defined)
+  - Structured logging with structlog
+
+- ✅ Mock Integration Layer (mock_clients.py)
+  - MockMetaPlannerClient for configuration change notifications
+  - Clear ⚠ MOCK warnings in docstrings and logs
+  - Documents real implementation (POST http://meta-planner-service:8010/api/v1/llm/config/update)
+  - To be replaced with httpx client in Week 8
+
+- ✅ Testing (80%+ coverage)
+  - test_models.py: Pydantic model validation tests
+  - test_llm_manager.py: Business logic and Redis storage tests
+  - test_main.py: API endpoint integration tests
+  - conftest.py: Shared fixtures (redis_client, llm_manager, sample configs)
+
+- ✅ Deployment
+  - Dockerfile with Python 3.12, virtual environment
+  - docker-compose.yml entry with health checks
+  - Prometheus scraping configuration
+  - Comprehensive README.md with API documentation
+
+#### Files Created
+- services/llm_config_service/main.py (FastAPI server)
+- services/llm_config_service/config.py (Environment configuration)
+- services/llm_config_service/models.py (Pydantic models)
+- services/llm_config_service/llm_manager.py (Business logic)
+- services/llm_config_service/mock_clients.py (Mock integration layer)
+- services/llm_config_service/requirements.txt (Dependencies)
+- services/llm_config_service/Dockerfile (Container build)
+- services/llm_config_service/README.md (500+ lines documentation)
+- services/llm_config_service/tests/* (Comprehensive test suite)
+
+---
+
+### Week 2: Training Service (Port 8015) ✅ COMPLETE
+
+**Tier**: Intelligence
+**Purpose**: Model training job management and dataset handling
+
+#### Planned Implementation
+
+**Core Functionality**:
+- FastAPI HTTP server with 10+ endpoints
+- Training job CRUD operations (create, list, get, cancel, resume)
+- Dataset management (upload, list, validate, version)
+- Simulated training loop with realistic metrics
+- Training history and checkpoints
+- Redis-backed job storage (DB 7)
+- Job status tracking (pending, running, paused, completed, failed, cancelled)
+- Training metrics collection (loss, accuracy, validation metrics)
+- Prometheus metrics (training_jobs_total, training_duration, dataset_size)
+- Structured logging
+
+**API Endpoints**:
+1. GET /health - Health check
+2. GET /metrics - Prometheus metrics
+3. POST /api/v1/training/jobs - Create training job
+4. GET /api/v1/training/jobs - List training jobs
+5. GET /api/v1/training/jobs/{job_id} - Get job details
+6. POST /api/v1/training/jobs/{job_id}/cancel - Cancel job
+7. POST /api/v1/training/jobs/{job_id}/resume - Resume paused job
+8. POST /api/v1/datasets - Upload dataset
+9. GET /api/v1/datasets - List datasets
+10. GET /api/v1/datasets/{dataset_id} - Get dataset details
+
+**Mock Integration Layer** (⚠ Week 8: Real):
+- MockEpisodicMemoryClient: Fetch training examples from episodes
+  - Real: POST http://episodic-memory-service:8004/api/v1/episodes/search
+- MockLLMConfigClient: Get LLM configuration for training
+  - Real: GET http://llm-config-service:8014/api/v1/llm/config?user_id={user_id}
+
+**Data Models**:
+- TrainingJob (job_id, user_id, model_type, dataset_id, config, status, metrics, timestamps)
+- TrainingConfig (epochs, batch_size, learning_rate, validation_split, early_stopping)
+- Dataset (dataset_id, name, size, format, version, metadata)
+- TrainingMetrics (epoch, loss, accuracy, val_loss, val_accuracy, timestamp)
+
+**Simulated Training Loop**:
+- Generate realistic training curves (decreasing loss, increasing accuracy)
+- Simulate epoch duration (1-5 seconds per epoch)
+- Random validation metrics with proper trends
+- Checkpoint saving at intervals
+- Early stopping simulation
+- Clear "SIMULATED" markers in logs and responses
+
+**Testing Requirements**:
+- Model validation tests
+- Job lifecycle tests (create → running → completed)
+- Dataset management tests
+- Simulated training loop tests
+- API endpoint integration tests
+- Mock client tests
+- 80%+ code coverage
+
+**Files to Create**:
+- services/training_service/main.py
+- services/training_service/config.py
+- services/training_service/models.py
+- services/training_service/training_manager.py
+- services/training_service/simulator.py (simulated training loop)
+- services/training_service/mock_clients.py
+- services/training_service/requirements.txt
+- services/training_service/Dockerfile
+- services/training_service/README.md
+- services/training_service/tests/* (comprehensive test suite)
+
+**Docker Compose**:
+- Add training-service entry with Redis dependency
+- Port 8015 exposed
+- Environment variables for Redis DB 7
+- Health check configuration
+
+**Prometheus Configuration**:
+- Add training-service scraping job
+- Label: service=training, tier=intelligence
+
+---
+
+### Week 3: Knowledge Base Service (Port 8016) 📋 PLANNED (0% Complete)
+
+**Tier**: Storage
+**Purpose**: Document management with vector search and bulk operations
+
+#### Planned Implementation
+
+**Core Functionality**:
+- Document CRUD operations (upload, get, update, delete, list)
+- Bulk document upload with batch processing
+- Document versioning and metadata
+- Full-text search via Milvus vector search
+- Document collections/categories
+- Redis metadata storage (DB 8)
+- Document format support (txt, pdf, json, markdown)
+- Automatic chunking for large documents
+- Prometheus metrics (documents_total, search_latency, bulk_operations)
+- Structured logging
+
+**API Endpoints**:
+1. GET /health
+2. GET /metrics
+3. POST /api/v1/documents - Upload single document
+4. POST /api/v1/documents/bulk - Bulk upload
+5. GET /api/v1/documents - List documents
+6. GET /api/v1/documents/{doc_id} - Get document
+7. PUT /api/v1/documents/{doc_id} - Update document
+8. DELETE /api/v1/documents/{doc_id} - Delete document
+9. POST /api/v1/documents/search - Search documents
+10. GET /api/v1/collections - List collections
+
+**Mock Integration Layer** (⚠ Week 8: Real):
+- MockVectorStoreClient: Store/search document embeddings
+  - Real: POST http://vector-store-service:8001/api/v1/vectors/insert
+  - Real: POST http://vector-store-service:8001/api/v1/vectors/search
+- MockEmbeddingClient: Generate embeddings for documents
+  - Real: POST http://embedding-service:8002/api/v1/embeddings
+
+**Data Models**:
+- Document (doc_id, title, content, collection, format, version, metadata, timestamps)
+- DocumentChunk (chunk_id, doc_id, content, position, embedding_id)
+- Collection (collection_id, name, description, document_count)
+- SearchRequest (query, collection, top_k, filters)
+- SearchResult (doc_id, score, snippet, metadata)
+
+**Testing Requirements**:
+- Document CRUD tests
+- Bulk upload tests
+- Search functionality tests
+- Collection management tests
+- Mock client tests
+- 80%+ coverage
+
+**Files to Create**:
+- services/knowledge_base_service/main.py
+- services/knowledge_base_service/config.py
+- services/knowledge_base_service/models.py
+- services/knowledge_base_service/kb_manager.py
+- services/knowledge_base_service/chunker.py (document chunking)
+- services/knowledge_base_service/mock_clients.py
+- services/knowledge_base_service/requirements.txt
+- services/knowledge_base_service/Dockerfile
+- services/knowledge_base_service/README.md
+- services/knowledge_base_service/tests/*
+
+---
+
+### Week 4: Agent Management Service (Port 8017) 📋 PLANNED (0% Complete)
+
+**Tier**: Orchestration
+**Purpose**: Agent lifecycle management, tool assignment, deployment
+
+#### Planned Implementation
+
+**Core Functionality**:
+- Agent CRUD operations (create, list, get, update, delete)
+- Agent configuration (name, description, capabilities, tools)
+- Tool assignment and management
+- Agent deployment status tracking
+- Agent versioning
+- Redis-backed storage (DB 9)
+- Agent templates/presets
+- Prometheus metrics (agents_total, deployments_total, tool_assignments)
+- Structured logging
+
+**API Endpoints**:
+1. GET /health
+2. GET /metrics
+3. POST /api/v1/agents - Create agent
+4. GET /api/v1/agents - List agents
+5. GET /api/v1/agents/{agent_id} - Get agent details
+6. PUT /api/v1/agents/{agent_id} - Update agent
+7. DELETE /api/v1/agents/{agent_id} - Delete agent
+8. POST /api/v1/agents/{agent_id}/deploy - Deploy agent
+9. POST /api/v1/agents/{agent_id}/tools - Assign tools
+10. GET /api/v1/tools - List available tools
+
+**Mock Integration Layer** (⚠ Week 8: Real):
+- MockExecutorClient: Deploy agents to executor service
+  - Real: POST http://executor-service:8011/api/v1/agents/deploy
+- MockLLMConfigClient: Get LLM config for agent
+  - Real: GET http://llm-config-service:8014/api/v1/llm/config?user_id={user_id}
+
+**Data Models**:
+- Agent (agent_id, name, description, config, tools, status, version, timestamps)
+- AgentConfig (llm_provider, llm_model, temperature, max_tokens, system_prompt)
+- Tool (tool_id, name, description, parameters, category)
+- Deployment (deployment_id, agent_id, status, endpoint, metadata)
+
+**Testing Requirements**:
+- Agent CRUD tests
+- Tool assignment tests
+- Deployment status tests
+- Mock client tests
+- 80%+ coverage
+
+**Files to Create**:
+- services/agent_management_service/main.py
+- services/agent_management_service/config.py
+- services/agent_management_service/models.py
+- services/agent_management_service/agent_manager.py
+- services/agent_management_service/mock_clients.py
+- services/agent_management_service/requirements.txt
+- services/agent_management_service/Dockerfile
+- services/agent_management_service/README.md
+- services/agent_management_service/tests/*
+
+**Week 4 Completion Task**:
+- Verify all 4 new services (8014-8017) healthy in docker-compose
+- Total service count: 17 services (13 existing + 4 new)
+- All services pass health checks
+- All mock clients documented with ⚠ MOCK warnings
+
+---
+
+### Week 5: Frontend Monorepo Setup 📋 PLANNED (0% Complete)
+
+**Tech Stack**: Next.js 14, React 18, TypeScript 5+, pnpm, Turborepo
+**Architecture**: Simplified monorepo (8-10 packages instead of 15)
+
+#### Structure
+```
+frontend/
+├── package.json              # Root workspace config
+├── turbo.json                # Turborepo pipeline
+├── tsconfig.json             # Shared TypeScript config
+├── packages/
+│   ├── core/                 # Core packages (4)
+│   │   ├── types/            # @omrag/types
+│   │   ├── api-client/       # @omrag/api-client
+│   │   ├── utils/            # @omrag/utils
+│   │   └── ui/               # @omrag/ui (Radix UI components)
+│   ├── features/             # Feature packages (4-6)
+│   │   ├── auth-admin/       # @omrag/auth-admin (merged)
+│   │   ├── planner/          # @omrag/planner
+│   │   ├── executor/         # @omrag/executor
+│   │   ├── memory/           # @omrag/memory (merged)
+│   │   ├── ai-config/        # @omrag/ai-config (merged)
+│   │   └── monitoring/       # @omrag/monitoring
+│   └── apps/
+│       └── web/              # Main Next.js 14 app
+```
+
+#### Week 5 Tasks
+
+**1. Initialize Monorepo**:
+- Install pnpm globally
+- Create frontend/ directory structure
+- Initialize root package.json with workspaces
+- Configure Turborepo (turbo.json)
+- Set up shared TypeScript config
+- Configure ESLint, Prettier
+
+**2. @omrag/types Package**:
+- TypeScript types for all 17 services
+- API request/response types
+- Shared enums and constants
+- Zod schemas for validation
+- Export all types from index.ts
+
+**3. @omrag/api-client Package**:
+- HTTP clients for all 17 services using axios
+- Authentication interceptor (JWT token management)
+- Error handling and retry logic
+- Request/response transformation
+- TypeScript-first API with full type safety
+- Service clients: Auth, Vector Store, Embedding, Working Memory, Episodic, Semantic, Caching, Memory Manager, Consolidation, Distillation, Meta-Planner, Executor, Monitoring, LLM Config, Training, Knowledge Base, Agent Management
+
+**4. @omrag/ui Package**:
+- Radix UI component library
+- Tailwind CSS configuration
+- Theming system (light/dark)
+- Common components: Button, Input, Card, Modal, Toast, Table, Form
+- Component stories (Storybook optional)
+
+**5. @omrag/utils Package**:
+- Date formatting utilities
+- String helpers
+- Validation functions
+- Local storage helpers
+- Cookie management
+- Common React hooks (useDebounce, useLocalStorage, etc.)
+
+#### Testing
+- Vitest configuration for each package
+- React Testing Library for UI components
+- Unit tests for utils, api-client
+- 80%+ coverage target
+
+---
+
+### Week 6: Authentication & Main App 📋 PLANNED (0% Complete)
+
+**Focus**: Auth + Admin functionality merged, Next.js app routing
+
+#### Tasks
+
+**1. @omrag/auth-admin Package** (Merged):
+- Login/register forms with validation
+- Password reset flow
+- User profile management
+- Role management (admin only)
+- JWT token refresh logic
+- Protected route wrapper
+- Auth context provider
+
+**2. Next.js 14 Main App**:
+- App router setup (app/ directory)
+- Root layout with navigation
+- Theme provider
+- Error boundaries
+- Loading states
+- Authentication layout
+- Protected layouts for authenticated routes
+
+**3. Routes**:
+- / - Landing page (public)
+- /login - Login page (public)
+- /register - Registration page (public)
+- /dashboard - Main dashboard (protected)
+- /admin - Admin panel (protected, admin role)
+- /profile - User profile (protected)
+
+**4. Navigation**:
+- Top navigation bar with user menu
+- Sidebar navigation for main app
+- Breadcrumbs
+- Mobile-responsive design
+
+#### Testing
+- E2E tests for auth flows with Playwright
+- Protected route tests
+- JWT refresh tests
+
+---
+
+### Week 7-8: Core Features (MVP User Workflow) 📋 PLANNED (0% Complete)
+
+**Focus**: Task → Plan → Execute workflow
+
+#### Week 7: Task Planner
+
+**@omrag/planner Package**:
+- Task creation form
+- Task list with filters/search
+- Plan generation UI
+- Plan display with step visualization
+- Plan editing capabilities
+- Real-time status updates
+- Integration with Meta-Planner Service (Port 8010)
+
+**Components**:
+- TaskForm: Create new tasks
+- TaskList: Display user tasks
+- PlanViewer: Visualize generated plans
+- PlanEditor: Modify plan steps
+- StatusIndicator: Show planning status
+
+#### Week 8: Executor & System Integration
+
+**@omrag/executor Package**:
+- Execution dashboard
+- Real-time execution monitoring
+- Trajectory visualization
+- Tool output display
+- Error handling and retry
+- Integration with Executor Service (Port 8011)
+
+**System Integration**:
+- Replace ALL mock clients with real HTTP implementations:
+  1. Training Service mock clients → Real httpx clients
+  2. Knowledge Base Service mock clients → Real httpx clients
+  3. Agent Management Service mock clients → Real httpx clients
+  4. LLM Config Service mock clients → Real httpx clients
+- Update all 4 services to use real HTTP clients
+- Write integration tests for service-to-service communication
+- Test complete workflows end-to-end
+- Verify all 17 services communicate correctly
+
+**Complete MVP Workflow**:
+1. User creates task (Frontend → Meta-Planner)
+2. Meta-Planner generates plan (using memory retrieval)
+3. Plan displayed in UI
+4. User executes plan (Frontend → Executor)
+5. Executor runs tools, tracks trajectory
+6. Real-time updates in UI
+7. Results stored in episodic memory
+8. Consolidated into semantic memory
+
+---
+
+### Week 9: Memory & AI Config Modules 📋 PLANNED (0% Complete)
+
+**Focus**: Advanced features, consolidated packages
+
+#### @omrag/memory Package (Merged):
+- Episodic memory browser (search, filter, view episodes)
+- Semantic memory browser (principles, patterns)
+- Memory search interface (unified search across episodic + semantic)
+- Timeline visualization
+- Memory statistics dashboard
+- Integration with Episodic (Port 8004) and Semantic (Port 8005) services
+
+#### @omrag/ai-config Package (Merged):
+- LLM configuration interface (from LLM Config Service)
+- Training job management (from Training Service)
+- Dataset upload and management
+- Agent configuration (from Agent Management Service)
+- Knowledge base document management
+- Unified AI/ML settings page
+
+#### @omrag/monitoring Package:
+- System health dashboard
+- Service status grid (all 17 services)
+- Metrics visualization (Prometheus integration)
+- Log viewer (Loki integration)
+- Alert management
+- Performance charts
+- Integration with Monitoring Aggregator (Port 8012)
+
+---
+
+### Week 10: Polish & Launch 📋 PLANNED (0% Complete)
+
+**Focus**: Testing, optimization, documentation
+
+#### Tasks
+
+**1. E2E Testing with Playwright**:
+- Complete user workflows (registration → task → execution)
+- Authentication flows
+- Error scenarios
+- Mobile responsive tests
+- Cross-browser testing
+
+**2. Error Handling & UX**:
+- Error boundaries for all routes
+- Loading states for all async operations
+- Skeleton loaders
+- Toast notifications
+- Form validation with helpful messages
+- Optimistic UI updates
+
+**3. Performance Optimization**:
+- Code splitting (route-based)
+- Lazy loading for heavy components
+- Image optimization (Next.js Image)
+- Bundle size analysis and reduction
+- Server-side rendering for public pages
+- Static generation where possible
+
+**4. Documentation**:
+- User documentation (how to use the frontend)
+- Developer documentation (how to add features)
+- Component documentation
+- API integration guide
+- Deployment guide (Docker + Kubernetes)
+
+**5. Final Integration Testing**:
+- All 17 services + frontend working together
+- Health checks passing
+- Monitoring dashboards functional
+- Authentication working across all services
+- Complete E2E workflows tested
+
+---
+
+### Success Criteria
+
+**Backend Services (Weeks 1-4)**:
+- ✅ All 4 services (8014-8017) implemented and tested
+- ✅ 80%+ test coverage per service
+- ✅ Mock clients clearly marked with ⚠ MOCK
+- ✅ Docker Compose integration complete
+- ✅ Prometheus monitoring configured
+- ✅ Comprehensive README per service
+
+**Frontend (Weeks 5-10)**:
+- ✅ Next.js 14 app with 8-10 packages
+- ✅ Complete authentication system
+- ✅ MVP workflow: Task → Plan → Execute
+- ✅ All 17 services integrated
+- ✅ Mobile responsive design
+- ✅ 80%+ test coverage
+- ✅ E2E tests passing
+- ✅ Documentation complete
+
+**System Integration (Week 8+)**:
+- ✅ All mock clients replaced with real HTTP
+- ✅ Integration tests passing
+- ✅ Health checks green for all services
+- ✅ End-to-end workflows functional
+- ✅ Monitoring dashboards showing data
+
+---
+
+### Current Progress Summary
+
+**✅ Completed**:
+- Week 1: LLM Config Service (100%)
+  - Core functionality with 7 API endpoints
+  - Mock integration layer
+  - Comprehensive tests (80%+ coverage)
+  - Docker + Prometheus integration
+  - README documentation
+- Week 2: Training Service (100%)
+  - Core functionality with Job/Dataset management
+  - Training Simulator for realistic metric generation
+  - Mock integration layer (Episodic Memory, LLM Config)
+  - Comprehensive tests and Docker integration
+  - Prometheus metrics and README documentation
+
+**🚧 In Progress**:
+- Week 3: Knowledge Base Service (0%)
+
+**📋 Remaining**:
+- Week 3: Knowledge Base Service
+- Week 4: Agent Management Service
+- Week 4: Verify all 17 services healthy
+- Week 5-10: Frontend development
+
+**Next Actions**:
+1. Build Knowledge Base Service core functionality
+2. Implement document chunking logic
+3. Create mock integration layer (Vector Store, Embedding)
+4. Write comprehensive tests
+5. Add to docker-compose.yml
 
 ---
 

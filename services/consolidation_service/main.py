@@ -5,6 +5,7 @@ Provides HTTP API for triggering and monitoring consolidation tasks.
 """
 
 import asyncio
+import os
 from typing import Any, Dict, Optional
 from config import load_config
 from aiohttp import web
@@ -99,6 +100,13 @@ class ConsolidationService:
 
     def __init__(self):
         self.config = load_config()
+        if self.config.llm.provider != "template":
+            strict_secret = os.getenv("CONSOLIDATION_FAIL_ON_MISSING_LLM_KEY", "false").lower() == "true"
+            if not self.config.llm.api_key:
+                message = "CONSOLIDATION_LLM__API_KEY must be set when using non-template provider"
+                if strict_secret:
+                    raise RuntimeError(message)
+                logger.warning("llm_api_key_missing", message=message, provider=self.config.llm.provider)
         self.app = web.Application(middlewares=[metrics_middleware])
         self._setup_routes()
 
@@ -123,7 +131,9 @@ class ConsolidationService:
 
     async def health_check(self, request: web.Request) -> web.Response:
         """Health check endpoint."""
-        from tasks import app as celery_app            inspect = celery_app.control.inspect()
+        from tasks import app as celery_app
+        try:
+            inspect = celery_app.control.inspect()
             active_workers = inspect.active()
             celery_healthy = active_workers is not None
         except Exception as e:

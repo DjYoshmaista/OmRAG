@@ -5,7 +5,7 @@ package omega_rag.execution;
 option go_package = "github.com/omega-rag/orag/shared/schemas/go/execution_result";
 
 import "google/protobuf/timestamp.proto";
-import "common.proto";
+import "omrag_common.proto";
 
 // ExecutionResult represents the outcome of executing
 // a plan or subtask by the Executor service

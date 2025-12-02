@@ -1,23 +1,17 @@
 """
 Celery tasks for background consolidation processing.
 """
-
 import asyncio
 from typing import Dict, Any, Optional
-
 from celery import Celery, Task
 from celery.schedules import crontab
 import structlog
-
-from .config import load_config
-from .consolidator import Consolidator
-
+from config import load_config
+from consolidator import Consolidator
 
 logger = structlog.get_logger()
-
 # Load configuration
 config = load_config()
-
 # Initialize Celery app
 app = Celery('consolidation')
 app.config_from_object({
@@ -32,7 +26,6 @@ app.config_from_object({
     'task_time_limit': 1800,  # 30 minutes
     'task_soft_time_limit': 1500,  # 25 minutes
 })
-
 
 class AsyncTask(Task):
     """Base task class that supports async functions."""

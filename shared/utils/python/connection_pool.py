@@ -34,14 +34,17 @@ except ImportError as e:
     print(f"Error importing Redis modules in connection_pool.py:\n```{e}```")
 
 try:
-    from pymilvus import connections as milvus_conns
-    from pymilvus import utility as milvus_util
-    from pymilvus.exceptions import MilvusException
-except ImportError as e:
+    from pymilvus import connections as milvus_conns  # type: ignore
+    from pymilvus import utility as milvus_util  # type: ignore
+    from pymilvus.exceptions import MilvusException  # type: ignore
+except Exception as e:  # pragma: no cover - optional dependency
     milvus_conns = None
-    milvus_utility = None
+    milvus_util = None
     MilvusException = None
-    print(f"Error importing Milvus modules in connection_pool.py\n```{e}```")
+    logging.getLogger(__name__).warning(
+        "pymilvus_not_available",
+        extra={"error": str(e)}
+    )
 
 logger = logging.getLogger(__name__)
 

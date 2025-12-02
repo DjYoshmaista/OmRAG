@@ -24,3 +24,7 @@ bcrypt>=4.1.0
 
 # Redis client
 redis>=5.0.0
+
+# MFA (TOTP) support
+pyotp>=2.9.0
+qrcode[pil]>=7.4.0

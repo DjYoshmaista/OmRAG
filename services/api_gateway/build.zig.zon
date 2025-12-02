@@ -1,7 +1,8 @@
 .{
-    .name = "api_gateway",
+    .name = .api_gateway,
     .version = "0.1.0",
-    .minimum_zig_version = "0.11.0",
+    .fingerprint = 0xf9c0a9183c88d33b,
+    .minimum_zig_version = "0.15.0",
 
     .dependencies = .{
         .zig_libs = .{

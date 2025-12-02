@@ -1,11 +1,9 @@
 """
 Configuration management for Embedding Service.
 """
-
 from typing import Optional, List
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
-
 
 class ModelConfig(BaseSettings):
     """Model configuration."""

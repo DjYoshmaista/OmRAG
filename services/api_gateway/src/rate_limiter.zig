@@ -1,6 +1,6 @@
 const std = @import("std");
 const net = std.net;
-const Config = @import("config.zig");
+const Config = @import("config.zig").Config;
 
 pub const ClientEntry = struct {
     last_reset: i64,
@@ -40,11 +40,12 @@ pub const RateLimiter = struct {
         if (entry) |e| {
             // Check if we're in a new time window
             if (now - e.last_reset >= window_seconds) {
-                // Reset the counter for new window
+                // Reset counter for new window
                 try self.clients.put(ip_hash, .{
                     .last_reset = now,
                     .request_count = 1,
                 });
+                std.log.debug("Rate limit reset for IP hash {}", .{ip_hash});
                 return true;
             }
 
@@ -54,10 +55,16 @@ pub const RateLimiter = struct {
                     .last_reset = e.last_reset,
                     .request_count = e.request_count + 1,
                 });
+                std.log.debug("Rate limit allowed for IP hash {}: {}/{}", .{ 
+                    ip_hash, e.request_count + 1, self.config.requests_per_minute 
+                });
                 return true;
             }
 
             // Over limit
+            std.log.warn("Rate limit blocked for IP hash {}: {}/{}", .{ 
+                ip_hash, e.request_count, self.config.requests_per_minute 
+            });
             return false;
         } else {
             // First request from this IP
@@ -65,6 +72,7 @@ pub const RateLimiter = struct {
                 .last_reset = now,
                 .request_count = 1,
             });
+            std.log.debug("First request from IP hash {}", .{ip_hash});
             return true;
         }
     }
@@ -76,14 +84,15 @@ pub const RateLimiter = struct {
         // For IPv6, hash the bytes
         switch (address.any.family) {
             std.posix.AF.INET => {
-                const ip4 = address.in.sa.addr;
-                return ip4;
+                // Access IPv4 address: address.in is sockaddr_in with sa field containing addr
+                return @bitCast(address.in.sa.addr);
             },
             std.posix.AF.INET6 => {
                 // Simple hash of IPv6 address
-                const bytes = std.mem.asBytes(&address.in6.sa.addr);
+                // address.in6 is sockaddr_in6 with sa field containing addr array
+                const addr_bytes = address.in6.sa.addr;
                 var hash: u32 = 0;
-                for (bytes) |b| {
+                for (addr_bytes) |b| {
                     hash = hash *% 31 +% b;
                 }
                 return hash;

@@ -3,18 +3,14 @@ Ranking algorithms for retrieval optimization.
 
 Implements BM25, cosine similarity, hybrid ranking, and learned models.
 """
-
 import math
 from typing import List, Dict, Any, Optional, Tuple
 from collections import Counter
 import numpy as np
 import structlog
-
-from .config import BM25Config, RankingConfig, RerankingConfig
-
+from config import BM25Config, RankingConfig, RerankingConfig
 
 logger = structlog.get_logger()
-
 
 class BM25Ranker:
     """

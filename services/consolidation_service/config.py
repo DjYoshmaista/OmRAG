@@ -1,11 +1,9 @@
 """
 Configuration management for Consolidation Service.
 """
-
 from typing import Optional
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
-
 
 class ClusteringConfig(BaseSettings):
     """Episode clustering configuration."""

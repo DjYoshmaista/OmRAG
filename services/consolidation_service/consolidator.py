@@ -1,20 +1,17 @@
 """
 Episode consolidation logic with clustering and principle synthesis.
 """
-
+import asyncio
 import logging
 from typing import List, Dict, Any, Optional, Tuple
 import numpy as np
 from datetime import datetime, timedelta
-
 import httpx
 import structlog
-
-from .config import ServiceConfig
-
+from shared.utils.python import AsyncCircuitBreaker, CircuitOpenError
+from config import ServiceConfig
 
 logger = structlog.get_logger()
-
 
 class EpisodeClusterer:
     """
@@ -155,6 +152,14 @@ class PrincipleSynthesizer:
         self.config = config
         self.llm_config = config.llm
         self.http_client = httpx.AsyncClient(timeout=config.llm.timeout)
+        self.breaker = AsyncCircuitBreaker(
+            failure_threshold=3,
+            recovery_timeout=20.0,
+            success_threshold=1,
+            expected_exceptions=(httpx.HTTPError, httpx.RequestError),
+        )
+        self.retry_attempts = 3
+        self.retry_backoff_seconds = 0.2
 
     async def close(self):
         """Close HTTP client."""
@@ -181,13 +186,7 @@ class PrincipleSynthesizer:
 
         # Call LLM
         try:
-            if self.llm_config.provider == "openai":
-                principle_text = await self._call_openai(prompt)
-            elif self.llm_config.provider == "anthropic":
-                principle_text = await self._call_anthropic(prompt)
-            else:
-                # Fallback: template-based synthesis
-                principle_text = self._template_synthesis(cluster_episodes)
+            principle_text = await self._call_llm_with_resilience(prompt)
 
         except Exception as e:
             logger.error("LLM synthesis failed", error=str(e))
@@ -246,15 +245,14 @@ Respond with ONLY the JSON, no additional text.
 
     async def _call_openai(self, prompt: str) -> str:
         """Call OpenAI API."""
-        import openai
+        from openai import AsyncOpenAI
 
-        if self.llm_config.api_key:
-            openai.api_key = self.llm_config.api_key
+        client = AsyncOpenAI(
+            api_key=self.llm_config.api_key,
+            base_url=self.llm_config.api_base if self.llm_config.api_base else None
+        )
 
-        if self.llm_config.api_base:
-            openai.api_base = self.llm_config.api_base
-
-        response = await openai.ChatCompletion.acreate(
+        response = await client.chat.completions.create(
             model=self.llm_config.model,
             messages=[
                 {"role": "system", "content": "You are an expert at extracting patterns from data."},
@@ -282,6 +280,41 @@ Respond with ONLY the JSON, no additional text.
         )
 
         return message.content[0].text
+
+    async def _call_llm_with_resilience(self, prompt: str) -> str:
+        """Wrap LLM provider calls with circuit breaker and retry."""
+        async def do_call():
+            if self.llm_config.provider == "openai":
+                return await self._call_openai(prompt)
+            if self.llm_config.provider == "anthropic":
+                return await self._call_anthropic(prompt)
+            # Fallback to template when provider is template or unknown
+            return self._template_synthesis([])
+
+        last_error: Optional[Exception] = None
+        for attempt in range(1, self.retry_attempts + 1):
+            try:
+                return await self.breaker.call(do_call)
+            except CircuitOpenError:
+                raise
+            except Exception as exc:
+                last_error = exc
+                if attempt == self.retry_attempts:
+                    break
+                backoff = self.retry_backoff_seconds * (2 ** (attempt - 1))
+                logger.warning(
+                    "llm_synthesis_retry",
+                    attempt=attempt,
+                    max_attempts=self.retry_attempts,
+                    backoff=backoff,
+                    provider=self.llm_config.provider,
+                    error=str(exc),
+                )
+                await asyncio.sleep(backoff)
+
+        if last_error:
+            raise last_error
+        raise RuntimeError("LLM synthesis retries exhausted unexpectedly")
 
     def _template_synthesis(self, episodes: List[Dict[str, Any]]) -> str:
         """Fallback template-based synthesis."""

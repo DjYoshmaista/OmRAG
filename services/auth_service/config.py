@@ -3,11 +3,10 @@ Configuration for Auth Service.
 
 Handles user authentication, JWT token generation, and authorization.
 """
-
+import os
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
 from typing import Optional
-
 
 class JWTConfig(BaseSettings):
     """JWT token configuration."""
@@ -88,6 +87,41 @@ class RateLimitConfig(BaseSettings):
     )
 
 
+class OAuthProviderConfig(BaseSettings):
+    """OAuth2 provider configuration."""
+
+    model_config = SettingsConfigDict(
+        env_file=".env",
+        env_file_encoding="utf-8",
+    )
+
+    # Google OAuth
+    google_enabled: bool = Field(default=False, description="Enable Google OAuth")
+    google_client_id: str = Field(default="", description="Google OAuth client ID")
+    google_client_secret: str = Field(default="", description="Google OAuth client secret")
+    google_redirect_uri: str = Field(
+        default="http://localhost:8013/auth/oauth/callback/google",
+        description="Google OAuth redirect URI"
+    )
+    google_scope: str = Field(
+        default="openid email profile",
+        description="Google OAuth scopes"
+    )
+
+    # GitHub OAuth
+    github_enabled: bool = Field(default=False, description="Enable GitHub OAuth")
+    github_client_id: str = Field(default="", description="GitHub OAuth client ID")
+    github_client_secret: str = Field(default="", description="GitHub OAuth client secret")
+    github_redirect_uri: str = Field(
+        default="http://localhost:8013/auth/oauth/callback/github",
+        description="GitHub OAuth redirect URI"
+    )
+    github_scope: str = Field(
+        default="user:email",
+        description="GitHub OAuth scopes"
+    )
+
+
 class AuthServiceConfig(BaseSettings):
     """Main Auth Service configuration."""
 
@@ -106,6 +140,13 @@ class AuthServiceConfig(BaseSettings):
     redis: RedisConfig = Field(default_factory=RedisConfig)
     password: PasswordConfig = Field(default_factory=PasswordConfig)
     rate_limit: RateLimitConfig = Field(default_factory=RateLimitConfig)
+    oauth: OAuthProviderConfig = Field(default_factory=OAuthProviderConfig)
+
+    # Service authentication
+    service_secret: str = Field(
+        default="CHANGE_THIS_IN_PRODUCTION",
+        description="Secret key for service-to-service authentication"
+    )
 
     # Features
     enable_registration: bool = Field(
@@ -124,4 +165,9 @@ class AuthServiceConfig(BaseSettings):
 
 def get_config() -> AuthServiceConfig:
     """Get Auth Service configuration."""
-    return AuthServiceConfig()
+    cfg = AuthServiceConfig()
+    # Fail fast if critical secrets are unset and strict mode is enabled
+    fail_strict = os.getenv("AUTH_FAIL_ON_DEFAULT_SECRET", "false").lower() == "true"
+    if fail_strict and cfg.jwt.secret_key == "CHANGE_THIS_IN_PRODUCTION_USE_STRONG_SECRET":
+        raise RuntimeError("AUTH_JWT__SECRET_KEY must be set for non-dev environments")
+    return cfg

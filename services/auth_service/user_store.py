@@ -8,9 +8,20 @@ import json
 import uuid
 from datetime import datetime
 from typing import Optional, List, Dict
-from models import User, UserCreate, UserResponse
-from .password import PasswordManager
+try:
+    from services.auth_service.models import User, UserCreate, UserResponse
+    from services.auth_service.password import PasswordManager
+except ModuleNotFoundError:
+    import os, sys
+    sys.path.append(os.path.dirname(__file__))
+    from models import User, UserCreate, UserResponse  # type: ignore
+    from password import PasswordManager  # type: ignore
 import redis.asyncio as redis
+
+# Import shared logging utilities
+from shared.utils.python import get_logger
+
+logger = get_logger(__name__)
 
 
 class UserStore:
@@ -26,6 +37,10 @@ class UserStore:
         """
         self.redis = redis_client
         self.password_manager = password_manager
+        
+        logger.info("user_store_initialized",
+                   redis_client_type=type(redis_client).__name__,
+                   password_manager_type=type(password_manager).__name__)
 
     def _user_key(self, user_id: str) -> str:
         """Get Redis key for user by ID."""
@@ -69,12 +84,20 @@ class UserStore:
         Returns:
             Created user or None if username/email exists
         """
+        logger.info("user_creation_attempt",
+                   username=user_create.username,
+                   email=user_create.email)
+
         # Check if username exists
         if await self.redis.exists(self._username_key(user_create.username)):
+            logger.warning("user_creation_failed_username_exists",
+                         username=user_create.username)
             return None
 
         # Check if email exists
         if await self.redis.exists(self._email_key(user_create.email)):
+            logger.warning("user_creation_failed_email_exists",
+                         email=user_create.email)
             return None
 
         # Validate password strength
@@ -82,6 +105,9 @@ class UserStore:
             user_create.password
         )
         if not is_valid:
+            logger.warning("user_creation_failed_weak_password",
+                         username=user_create.username,
+                         error=error_msg)
             raise ValueError(error_msg)
 
         # Hash password
@@ -100,15 +126,29 @@ class UserStore:
             is_superuser=False
         )
 
-        # Store in Redis with pipeline for atomicity
-        pipeline = self.redis.pipeline()
-        pipeline.set(self._user_key(user_id), self._serialize_user(user))
-        pipeline.set(self._username_key(user_create.username), user_id)
-        pipeline.set(self._email_key(user_create.email), user_id)
-        pipeline.sadd("users:all", user_id)
-        await pipeline.execute()
+        try:
+            # Store in Redis with pipeline for atomicity
+            pipeline = self.redis.pipeline()
+            pipeline.set(self._user_key(user_id), self._serialize_user(user))
+            pipeline.set(self._username_key(user_create.username), user_id)
+            pipeline.set(self._email_key(user_create.email), user_id)
+            pipeline.sadd("users:all", user_id)
+            await pipeline.execute()
 
-        return user
+            logger.info("user_created_successfully",
+                       user_id=user_id,
+                       username=user_create.username,
+                       email=user_create.email)
+
+            return user
+            
+        except Exception as e:
+            logger.error("user_creation_failed",
+                        user_id=user_id,
+                        username=user_create.username,
+                        error=str(e),
+                        error_type=type(e).__name__)
+            raise
 
     async def get_user_by_id(self, user_id: str) -> Optional[User]:
         """
@@ -229,22 +269,49 @@ class UserStore:
         Returns:
             True if successful
         """
+        logger.info("password_change_attempt",
+                   user_id=user_id)
+
         user = await self.get_user_by_id(user_id)
         if not user:
+            logger.warning("password_change_failed_user_not_found",
+                         user_id=user_id)
             return False
 
         # Verify current password
         if not self.password_manager.verify_password(current_password, user.password_hash):
+            logger.warning("password_change_failed_invalid_current_password",
+                         user_id=user_id)
             return False
 
         # Validate new password strength
         is_valid, error_msg = self.password_manager.validate_password_strength(new_password)
         if not is_valid:
+            logger.warning("password_change_failed_weak_new_password",
+                         user_id=user_id,
+                         error=error_msg)
             raise ValueError(error_msg)
 
-        # Hash and update password
-        user.password_hash = self.password_manager.hash_password(new_password)
-        return await self.update_user(user)
+        try:
+            # Hash and update password
+            user.password_hash = self.password_manager.hash_password(new_password)
+            success = await self.update_user(user)
+            
+            if success:
+                logger.info("password_changed_successfully",
+                           user_id=user_id)
+            else:
+                logger.error("password_change_failed_update",
+                            user_id=user_id)
+                
+            return success
+            
+        except Exception as e:
+            logger.error("password_change_failed_unexpected",
+                        user_id=user_id,
+                        error=str(e),
+                        error_type=type(e).__name__)
+            raise
 
     async def assign_roles(self, user_id: str, roles: List[str]) -> bool:
         """
@@ -321,6 +388,6 @@ class UserStore:
             full_name=user.full_name,
             roles=user.roles,
             is_active=user.is_active,
-            created_at=user.created_at.isoformat(),
-            last_login=user.last_login.isoformat() if user.last_login else None
+            created_at=user.created_at,
+            last_login=user.last_login
         )

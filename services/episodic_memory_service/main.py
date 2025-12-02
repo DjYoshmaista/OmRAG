@@ -135,6 +135,10 @@ class EpisodicMemoryService:
         self.app.router.add_post("/episodes/search", self.search_episodes)
         self.app.router.add_delete("/episodes/{id}", self.delete_episode)
         self.app.router.add_get("/statistics", self.get_statistics)
+        # Compatibility routes for tests
+        self.app.router.add_post("/store", self.store_episode_compat)
+        self.app.router.add_post("/get", self.get_episode_compat)
+        self.app.router.add_post("/search", self.search_episodes)
 
     async def health_check(self, request: web.Request) -> web.Response:
         """Health check endpoint."""
@@ -340,6 +344,64 @@ class EpisodicMemoryService:
             return web.json_response(
                 {"error": str(e)},
                 status=500,
+            )
+
+    async def store_episode_compat(self, request: web.Request) -> web.Response:
+        """Compatibility endpoint for /store (expected by tests)."""
+        try:
+            data = await request.json()
+            episode_data = data.get("episode", data)
+
+            # Parse JSON to Episode protobuf
+            episode = ParseDict(episode_data, Episode())
+
+            # Store episode
+            episode_id = await self.episodic_memory.store_episode(episode)
+
+            return web.json_response({
+                "success": True,
+                "episode_id": episode_id
+            })
+
+        except Exception as e:
+            logger.error("episode_storage_failed", error=str(e))
+            return web.json_response(
+                {"success": False, "error": str(e)},
+                status=500
+            )
+
+    async def get_episode_compat(self, request: web.Request) -> web.Response:
+        """Compatibility endpoint for /get (expected by tests)."""
+        try:
+            data = await request.json()
+            episode_id = data.get("episode_id")
+
+            if not episode_id:
+                return web.json_response(
+                    {"error": "episode_id is required"},
+                    status=400
+                )
+
+            episode = await self.episodic_memory.get_episode(episode_id)
+
+            if episode is None:
+                return web.json_response(
+                    {"error": "Episode not found"},
+                    status=404
+                )
+
+            # Convert to JSON
+            episode_dict = MessageToDict(episode)
+
+            return web.json_response({
+                "episode": episode_dict
+            })
+
+        except Exception as e:
+            logger.error("episode_retrieval_failed", error=str(e))
+            return web.json_response(
+                {"error": str(e)},
+                status=500
             )
 
     async def start(self):

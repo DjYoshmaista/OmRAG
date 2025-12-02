@@ -8,13 +8,13 @@ Manages episodes including:
 - Final outcome
 - Metadata and embeddings for retrieval
 """
-
 import logging
 from typing import List, Optional, Dict, Any
 from datetime import datetime
 import uuid
-
 import numpy as np
+import sys
+import os
 from pymilvus import (
     connections,
     Collection,
@@ -24,10 +24,10 @@ from pymilvus import (
     utility,
 )
 from sentence_transformers import SentenceTransformer
-from .config import ServiceConfig
+from config import ServiceConfig
+sys.path.insert(0, os.path.join(os.path.dirname(__file__), "../../..")) 
 # Import Protocol Buffer Episode schema
 from shared.schemas.python.episode_pb2 import Episode, EpisodeFilter
-
 logger = logging.getLogger(__name__)
 
 class EpisodicMemory:

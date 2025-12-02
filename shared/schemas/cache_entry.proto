@@ -5,7 +5,7 @@ package omega_rag.cache;
 option go_package = "github.com/omega-rag/orag/shared/schemas/go/cache_entry";
 
 import "google/protobuf/timestamp.proto";
-import "common.proto";
+import "omrag_common.proto";
 
 // CacheEntry represents a cached item in the caching system
 // Used for high-performance data access across services

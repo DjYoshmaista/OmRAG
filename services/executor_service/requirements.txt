@@ -14,7 +14,7 @@ pydantic>=2.5.0
 pydantic-settings>=2.1.0
 
 # Protocol Buffers
-protobuf==4.25.1
+protobuf>=4.24.0
 
 # Logging
 structlog==23.2.0

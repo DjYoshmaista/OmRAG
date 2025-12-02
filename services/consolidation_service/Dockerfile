@@ -56,4 +56,4 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
 EXPOSE 8008
 
 # Default command (HTTP service)
-CMD ["python", "main.py"]
+CMD ["python", "-m", "main"]

@@ -3,14 +3,28 @@ JWT token generation and validation.
 
 Handles access tokens, refresh tokens, and token blacklisting.
 """
-
 import jwt
 import uuid
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from typing import Optional, Dict, Any
-from .config import JWTConfig
-from models import TokenPair, TokenPayload, User
+import sys
+import os
 
+# Add parent directory to path for shared imports
+sys.path.append(os.path.join(os.path.dirname(__file__), '../..'))
+
+try:
+    from services.auth_service.config import JWTConfig
+    from services.auth_service.models import TokenPair, TokenPayload, User
+except ModuleNotFoundError:
+    sys.path.append(os.path.dirname(__file__))
+    from config import JWTConfig  # type: ignore
+    from models import TokenPair, TokenPayload, User  # type: ignore
+
+# Import shared logging utilities
+from shared.utils.python import get_logger
+
+logger = get_logger(__name__)
 
 class JWTManager:
     """Manages JWT token creation and validation."""
@@ -25,6 +39,12 @@ class JWTManager:
         """
         self.config = config
         self.redis = redis_client
+        
+        logger.info("jwt_manager_initialized",
+                   algorithm=config.algorithm,
+                   access_token_expire_minutes=config.access_token_expire_minutes,
+                   refresh_token_expire_days=config.refresh_token_expire_days,
+                   redis_enabled=redis_client is not None)
 
     def create_access_token(
         self,
@@ -44,7 +64,7 @@ class JWTManager:
         if expires_delta is None:
             expires_delta = timedelta(minutes=self.config.access_token_expire_minutes)
 
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc)
         expire = now + expires_delta
 
         payload = {
@@ -57,13 +77,27 @@ class JWTManager:
             "token_type": "access"
         }
 
-        token = jwt.encode(
-            payload,
-            self.config.secret_key,
-            algorithm=self.config.algorithm
-        )
-
-        return token
+        try:
+            token = jwt.encode(
+                payload,
+                self.config.secret_key,
+                algorithm=self.config.algorithm
+            )
+            
+            logger.info("access_token_created",
+                       user_id=user.user_id,
+                       username=user.username,
+                       expires_in_seconds=int(expires_delta.total_seconds()),
+                       token_type="access")
+            
+            return token
+            
+        except Exception as e:
+            logger.error("access_token_creation_failed",
+                        user_id=user.user_id,
+                        error=str(e),
+                        error_type=type(e).__name__)
+            raise
 
     def create_refresh_token(
         self,
@@ -83,7 +117,7 @@ class JWTManager:
         if expires_delta is None:
             expires_delta = timedelta(days=self.config.refresh_token_expire_days)
 
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc)
         expire = now + expires_delta
 
         payload = {
@@ -96,13 +130,27 @@ class JWTManager:
             "token_type": "refresh"
         }
 
-        token = jwt.encode(
-            payload,
-            self.config.secret_key,
-            algorithm=self.config.algorithm
-        )
+        try:
+            token = jwt.encode(
+                payload,
+                self.config.secret_key,
+                algorithm=self.config.algorithm
+            )
 
-        return token
+            logger.info("refresh_token_created",
+                       user_id=user.user_id,
+                       username=user.username,
+                       expires_in_seconds=int(expires_delta.total_seconds()),
+                       token_type="refresh")
+
+            return token
+
+        except Exception as e:
+            logger.error("refresh_token_creation_failed",
+                        user_id=user.user_id,
+                        error=str(e),
+                        error_type=type(e).__name__)
+            raise
 
     def create_token_pair(self, user: User) -> TokenPair:
         """
@@ -124,7 +172,7 @@ class JWTManager:
             expires_in=self.config.access_token_expire_minutes * 60
         )
 
-    def verify_token(
+    async def verify_token(
         self,
         token: str,
         expected_type: Optional[str] = None
@@ -147,23 +195,46 @@ class JWTManager:
             )
 
             # Check if token is blacklisted
-            if self.redis and self._is_token_blacklisted(payload.get("jti")):
+            if self.redis and await self._is_token_blacklisted(payload.get("jti")):
+                logger.warning("token_verification_failed_blacklisted",
+                            jti=payload.get("jti"),
+                            user_id=payload.get("sub"),
+                            expected_type=expected_type)
                 return None
 
             # Verify token type if specified
             if expected_type and payload.get("token_type") != expected_type:
+                logger.warning("token_verification_failed_type_mismatch",
+                            jti=payload.get("jti"),
+                            user_id=payload.get("sub"),
+                            expected_type=expected_type,
+                            actual_type=payload.get("token_type"))
                 return None
+
+            logger.debug("token_verified_successfully",
+                       jti=payload.get("jti"),
+                       user_id=payload.get("sub"),
+                       token_type=payload.get("token_type"))
 
             return TokenPayload(**payload)
 
         except jwt.ExpiredSignatureError:
+            logger.debug("token_verification_failed_expired",
+                        expected_type=expected_type)
             return None
-        except jwt.InvalidTokenError:
+        except jwt.InvalidTokenError as e:
+            logger.warning("token_verification_failed_invalid",
+                        error=str(e),
+                        expected_type=expected_type)
             return None
-        except Exception:
+        except Exception as e:
+            logger.error("token_verification_failed_unexpected",
+                        error=str(e),
+                        error_type=type(e).__name__,
+                        expected_type=expected_type)
             return None
 
-    def blacklist_token(self, token: str) -> bool:
+    async def blacklist_token(self, token: str) -> bool:
         """
         Add a token to the blacklist.
 
@@ -174,6 +245,7 @@ class JWTManager:
             True if successful
         """
         if not self.redis:
+            logger.warning("token_blacklist_failed_no_redis")
             return False
 
         try:
@@ -186,28 +258,45 @@ class JWTManager:
 
             jti = payload.get("jti")
             exp = payload.get("exp")
+            user_id = payload.get("sub")
 
             if not jti or not exp:
+                logger.error("token_blacklist_failed_invalid_payload",
+                            jti=jti,
+                            exp=exp,
+                            user_id=user_id)
                 return False
 
             # Calculate TTL (time until token expires)
-            now = datetime.utcnow().timestamp()
+            now = datetime.now(timezone.utc).timestamp()
             ttl = int(exp - now)
 
             if ttl > 0:
                 # Store in Redis with expiration
-                self.redis.setex(
+                await self.redis.setex(
                     f"blacklist:{jti}",
                     ttl,
                     "1"
                 )
+                
+                logger.info("token_blacklisted",
+                           jti=jti,
+                           user_id=user_id,
+                           ttl_seconds=ttl)
+            else:
+                logger.info("token_blacklist_skipped_already_expired",
+                           jti=jti,
+                           user_id=user_id)
 
             return True
 
-        except Exception:
+        except Exception as e:
+            logger.error("token_blacklist_failed",
+                        error=str(e),
+                        error_type=type(e).__name__)
             return False
 
-    def _is_token_blacklisted(self, jti: str) -> bool:
+    async def _is_token_blacklisted(self, jti: str) -> bool:
         """
         Check if a token is blacklisted.
 
@@ -221,7 +310,7 @@ class JWTManager:
             return False
 
         try:
-            return self.redis.exists(f"blacklist:{jti}") > 0
+            return await self.redis.exists(f"blacklist:{jti}") > 0
         except Exception:
             return False
 
@@ -243,7 +332,7 @@ class JWTManager:
         if expires_delta is None:
             expires_delta = timedelta(hours=24)
 
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc)
         expire = now + expires_delta
 
         payload = {

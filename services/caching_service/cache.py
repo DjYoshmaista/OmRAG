@@ -8,16 +8,12 @@ import zlib
 from collections import OrderedDict
 from typing import Any, Optional, Dict, List, Tuple
 import logging
-
 import redis.asyncio as aioredis
 import msgpack
 import structlog
-
-from .config import ServiceConfig
-
+from cache_config import ServiceConfig
 
 logger = structlog.get_logger()
-
 
 class LRUCache:
     """
@@ -57,6 +53,7 @@ class LRUCache:
     def set(self, key: str, value: Any) -> None:
         """Set value in cache."""
         if key in self.cache:
+            self.cache[key] = value  # Update the value
             self.cache.move_to_end(key)
         else:
             self.cache[key] = value

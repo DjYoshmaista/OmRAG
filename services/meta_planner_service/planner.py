@@ -8,10 +8,18 @@ grounding plans in past experience, and using LLM to synthesize strategies.
 import json
 import httpx
 import structlog
+import asyncio
 from typing import List, Dict, Any, Optional
 from dataclasses import dataclass, asdict
 
-from .config import ServiceConfig
+try:
+    from services.meta_planner_service.config import ServiceConfig
+except ModuleNotFoundError:
+    import os, sys
+    sys.path.append(os.path.dirname(__file__))
+    from config import ServiceConfig  # type: ignore
+
+from shared.utils.python import AsyncCircuitBreaker, CircuitOpenError, ERROR_TOTAL
 
 logger = structlog.get_logger()
 
@@ -47,10 +55,53 @@ class MemoryRetriever:
     def __init__(self, config: ServiceConfig):
         self.config = config
         self.client = httpx.AsyncClient(timeout=30.0)
+        self.breaker = AsyncCircuitBreaker(
+            failure_threshold=3,
+            recovery_timeout=30.0,
+            success_threshold=1,
+            expected_exceptions=(httpx.HTTPError, httpx.RequestError),
+            on_state_change=self._on_breaker_state_change,
+            on_failure=self._on_breaker_failure,
+        )
+        # Simple retry policy for transient retrieval errors
+        self.retry_attempts = 3
+        self.retry_backoff_seconds = 0.2
 
     async def close(self):
         """Close HTTP client."""
         await self.client.aclose()
+
+    async def _request(self, method: str, url: str, **kwargs) -> httpx.Response:
+        """Send HTTP request protected by circuit breaker."""
+
+        async def do_request():
+            return await self.client.request(method, url, **kwargs)
+
+        last_error: Optional[Exception] = None
+        for attempt in range(1, self.retry_attempts + 1):
+            try:
+                return await self.breaker.call(do_request)
+            except CircuitOpenError as e:
+                # Respect circuit breaker open state immediately
+                raise e
+            except Exception as e:
+                last_error = e
+                if attempt == self.retry_attempts:
+                    break
+                backoff = self.retry_backoff_seconds * (2 ** (attempt - 1))
+                logger.warning(
+                    "memory_retriever_retry",
+                    attempt=attempt,
+                    max_attempts=self.retry_attempts,
+                    backoff=backoff,
+                    url=url,
+                    error=str(e),
+                )
+                await asyncio.sleep(backoff)
+        # Exhausted retries
+        if last_error:
+            raise last_error
+        raise RuntimeError("MemoryRetriever retry loop exited without response")
 
     async def retrieve_episodes(
         self,
@@ -70,7 +121,7 @@ class MemoryRetriever:
             if filter_params:
                 request_data["filter"] = filter_params
 
-            response = await self.client.post(url, json=request_data)
+            response = await self._request("POST", url, json=request_data)
             response.raise_for_status()
 
             data = response.json()
@@ -84,12 +135,28 @@ class MemoryRetriever:
 
             return episodes
 
+        except CircuitOpenError:
+            logger.warning(
+                "retrieved_episodes_circuit_open",
+                query=query,
+            )
+            ERROR_TOTAL.labels(
+                service="meta-planner",
+                error_type="planner_circuit_open",
+                severity="warning",
+            ).inc()
+            return []
         except Exception as e:
             logger.error(
                 "failed_to_retrieve_episodes",
                 error=str(e),
                 query=query
             )
+            ERROR_TOTAL.labels(
+                service="meta-planner",
+                error_type="planner_retrieve_episode_error",
+                severity="error",
+            ).inc()
             return []
 
     async def retrieve_principles(
@@ -110,7 +177,7 @@ class MemoryRetriever:
             if filter_params:
                 request_data["filter"] = filter_params
 
-            response = await self.client.post(url, json=request_data)
+            response = await self._request("POST", url, json=request_data)
             response.raise_for_status()
 
             data = response.json()
@@ -124,13 +191,39 @@ class MemoryRetriever:
 
             return principles
 
+        except CircuitOpenError:
+            logger.warning(
+                "retrieved_principles_circuit_open",
+                query=query,
+            )
+            ERROR_TOTAL.labels(
+                service="meta-planner",
+                error_type="planner_circuit_open",
+                severity="warning",
+            ).inc()
+            return []
         except Exception as e:
             logger.error(
                 "failed_to_retrieve_principles",
                 error=str(e),
                 query=query
             )
+            ERROR_TOTAL.labels(
+                service="meta-planner",
+                error_type="planner_retrieve_principle_error",
+                severity="error",
+            ).inc()
             return []
+
+    def _on_breaker_state_change(self, old: str, new: str):
+        logger.info("planner_breaker_state_change", old_state=old, new_state=new)
+
+    def _on_breaker_failure(self, exc: Exception):
+        ERROR_TOTAL.labels(
+            service="meta-planner",
+            error_type="planner_breaker_failure",
+            severity="error",
+        ).inc()
 
     async def rank_results(
         self,
@@ -269,12 +362,12 @@ class PlanGenerator:
 
     async def _call_openai(self, prompt: str) -> Dict[str, Any]:
         """Call OpenAI API for plan generation."""
-        import openai
+        from openai import AsyncOpenAI
 
-        openai.api_key = self.config.llm.api_key
+        client = AsyncOpenAI(api_key=self.config.llm.api_key)
 
         try:
-            response = await openai.ChatCompletion.acreate(
+            response = await client.chat.completions.create(
                 model=self.config.llm.model,
                 messages=[
                     {
@@ -445,8 +538,10 @@ class PlanGrounder:
         """Validate and adjust plan based on constraints."""
 
         subtasks = plan_data.get("subtasks", [])
+        original_subtask_count = len(subtasks)
 
         # Enforce max subtasks limit
+        subtasks_were_truncated = False
         if len(subtasks) > self.config.planning.max_subtasks:
             logger.warning(
                 "plan_exceeds_max_subtasks",
@@ -455,6 +550,7 @@ class PlanGrounder:
             )
             subtasks = subtasks[:self.config.planning.max_subtasks]
             plan_data["subtasks"] = subtasks
+            subtasks_were_truncated = True
 
         # Enforce minimum confidence
         confidence = plan_data.get("confidence", 0.0)
@@ -488,7 +584,7 @@ class PlanGrounder:
         grounding_context = {
             "grounded": self.config.planning.grounding_enabled,
             "adjustments": {
-                "subtasks_truncated": len(plan_data.get("subtasks", [])) > self.config.planning.max_subtasks,
+                "subtasks_truncated": subtasks_were_truncated,
                 "low_confidence": confidence < self.config.planning.min_confidence
             }
         }

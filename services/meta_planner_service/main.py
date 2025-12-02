@@ -5,10 +5,19 @@ HTTP service for generating execution plans using retrieved episodes and princip
 Integrates LLM-based planning with memory retrieval and plan grounding.
 """
 
+import os
 import time
+from dataclasses import asdict
 from aiohttp import web
-from config import config
-from planner import MetaPlanner
+try:
+    from services.meta_planner_service.config import load_config
+    from services.meta_planner_service.planner import MetaPlanner
+except ModuleNotFoundError:
+    import os
+    import sys
+    sys.path.append(os.path.dirname(__file__))
+    from config import load_config  # type: ignore
+    from planner import MetaPlanner  # type: ignore
 
 # Import shared monitoring utilities
 from shared.utils.python import (
@@ -39,6 +48,15 @@ event_logger = EventLogger("meta-planner")
 set_service_info("meta-planner", "1.0.0", tier="orchestration")
 set_service_health("meta-planner", True)
 config = load_config()
+
+# Optional strict secret validation for non-template LLM providers
+if config.llm.provider != "template":
+    strict_secret = os.getenv("META_PLANNER_FAIL_ON_MISSING_LLM_KEY", "false").lower() == "true"
+    if not config.llm.api_key:
+        message = "META_PLANNER_LLM__API_KEY must be set when using non-template provider"
+        if strict_secret:
+            raise RuntimeError(message)
+        logger.warning("llm_api_key_missing", message=message, provider=config.llm.provider)
 
 @web.middleware
 async def metrics_middleware(request, handler):

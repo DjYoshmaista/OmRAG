@@ -19,8 +19,12 @@ SERVICE_URLS = {
     "semantic_memory": "http://localhost:8005",
     "caching": "http://localhost:8006",
     "memory_manager": "http://localhost:8007",
+    "consolidation": "http://localhost:8008",
+    "distillation": "http://localhost:8009",
     "embedding": "http://localhost:8002",
     "vector_store": "http://localhost:8001",
+    "llm_config": "http://localhost:8014",
+    "training": "http://localhost:8015",
 }
 
 
@@ -104,7 +108,14 @@ def sample_episode():
         "plan": {
             "strategy": "Test execution strategy",
             "subtasks": [
-                {"id": "1", "description": "Step 1", "estimated_duration": 1.0}
+                {
+                    "id": "1",
+                    "description": "Step 1",
+                    "tool": "test_tool",
+                    "parameters": {},
+                    "dependencies": [],
+                    "output_type": "string"
+                }
             ],
             "estimated_duration": 1.0,
             "confidence": 0.8
@@ -112,9 +123,12 @@ def sample_episode():
         "trajectory": {
             "steps": [
                 {
-                    "id": "1",
-                    "action": "test_action",
-                    "observation": "test_observation",
+                    "step_number": 1,
+                    "subtask_id": "1",
+                    "tool": "test_tool",
+                    "input": "test input",
+                    "output": "test output",
+                    "status": "STEP_STATUS_SUCCESS",
                     "duration": 0.5
                 }
             ],
@@ -131,8 +145,11 @@ def sample_episode():
         },
         "metadata": {
             "tags": ["test", "integration"],
-            "source": "integration_test",
-            "priority": 5
+            "sessionId": "test_session_001",
+            "customFields": {
+                "source": "integration_test",
+                "priority": "5"
+            }
         }
     }
 
@@ -142,20 +159,27 @@ def sample_principle():
     """Sample principle data for testing."""
     return {
         "id": "test_principle_001",
-        "name": "Test Principle",
+        "title": "Test Principle",
         "description": "A test principle for integration testing",
         "category": "testing",
         "domain": "integration_tests",
         "confidence": 0.85,
-        "source_episode_ids": ["test_episode_001"],
-        "usage_count": 0,
-        "success_count": 0,
-        "applicable_conditions": ["condition1", "condition2"],
-        "implementation_steps": ["step1", "step2"],
+        "qualityScore": 0.9,
+        "episodeCount": 1,
+        "consolidationStrength": 0.8,
+        "sourceEpisodeIds": ["test_episode_001"],
+        "applicableContexts": ["integration_tests", "testing"],
+        "tags": ["test", "integration"],
         "metadata": {
-            "tags": ["test"],
-            "created_by": "integration_test"
-        }
+            "created_by": "integration_test",
+            "test_type": "integration"
+        },
+        "retrievalCount": 0,
+        "applicationCount": 0,
+        "successRate": 0.0,
+        "version": 1,
+        "isActive": True,
+        "isArchived": False
     }
 
 

@@ -32,6 +32,8 @@ COPY --from=builder /opt/venv /opt/venv
 
 # Set environment variables
 ENV PATH="/opt/venv/bin:$PATH" \
+    PYTHONPATH="/app:${PYTHONPATH}" \
+    \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
 
@@ -56,4 +58,4 @@ HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
     CMD python -c "import httpx; httpx.get('http://localhost:8003/health', timeout=5.0)" || exit 1
 
 # Run service
-CMD ["python", "main.py"]
+CMD ["python", "-m", "main"]

@@ -20,7 +20,6 @@ Usage:
 4. Add service-specific endpoint tests
 5. Run: pytest services/my_service/tests/test_my_service.py -v
 """
-
 import pytest
 import pytest_asyncio
 import asyncio
@@ -30,11 +29,9 @@ from unittest.mock import Mock, AsyncMock, patch
 from datetime import datetime
 import json
 
-
 # ============================================================================
 # CONFIGURATION - Update these for your service
 # ============================================================================
-
 SERVICE_NAME = "executor"  # e.g., "embedding-service"
 SERVICE_PORT = 8011  # e.g., 8002
 SERVICE_HOST = "localhost"
@@ -44,8 +41,7 @@ SERVICE_CLASS = None  # Import your service class: from ..main import MyService
 # ============================================================================
 # FIXTURES - Standard fixtures for all services
 # ============================================================================
-
-@pytest.fixture
+@pytest_asyncio.fixture
 def service_config():
     """Service configuration for testing."""
     return {
@@ -56,7 +52,7 @@ def service_config():
     }
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def mock_redis():
     """Mock Redis connection."""
     mock = AsyncMock()
@@ -68,7 +64,7 @@ async def mock_redis():
     return mock
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def mock_milvus():
     """Mock Milvus connection."""
     mock = AsyncMock()
@@ -78,7 +74,7 @@ async def mock_milvus():
     return mock
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def mock_auth_service():
     """Mock authentication service responses."""
     async def mock_validate(token):
@@ -101,7 +97,7 @@ async def test_client():
         yield client
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def service_app(service_config, mock_redis):
     """
     Service application instance.
@@ -132,18 +128,16 @@ async def service_app(service_config, mock_redis):
     return app
 
 
-@pytest.fixture
+@pytest_asyncio.fixture
 async def running_service(service_app, aiohttp_server):
     """Running service instance."""
     server = await aiohttp_server(service_app, port=SERVICE_PORT)
     yield server
     await server.close()
 
-
 # ============================================================================
 # STANDARD TESTS - These should pass for all services
 # ============================================================================
-
 class TestServiceHealth:
     """Test service health and basic functionality."""
 
@@ -396,11 +390,9 @@ class TestServiceMetrics:
         # Metrics should have changed (or at least be present)
         assert len(updated_text) > 0
 
-
 # ============================================================================
 # HELPERS - Utility functions for tests
 # ============================================================================
-
 def create_mock_auth_token(user_id="test_user", roles=None):
     """Create a mock authentication token for testing."""
     if roles is None:
@@ -428,23 +420,18 @@ def assert_valid_id(id_value, prefix=None):
     if prefix:
         assert id_value.startswith(prefix), f"ID should start with {prefix}"
 
-
 # ============================================================================
 # PYTEST CONFIGURATION
 # ============================================================================
-
 def pytest_configure(config):
     """Configure pytest with custom markers."""
     config.addinivalue_line("markers", "slow: marks tests as slow (deselect with '-m \"not slow\"')")
     config.addinivalue_line("markers", "integration: marks tests as integration tests")
     config.addinivalue_line("markers", "unit: marks tests as unit tests")
 
-
-
 # ============================================================================
 # GENERATED ENDPOINT TESTS
 # ============================================================================
-
 class TestGeneratedEndpoints:
     """Auto-generated tests for service endpoints."""
 

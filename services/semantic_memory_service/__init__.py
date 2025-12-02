@@ -1,3 +1,1 @@
-"""
-Semantic Memory Service Package.
-"""
+"""semantic_memory_service package."""

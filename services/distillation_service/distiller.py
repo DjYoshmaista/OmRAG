@@ -3,13 +3,12 @@ Main distillation orchestrator for retrieval ranking.
 
 Coordinates ranking algorithms and reranking for optimal retrieval.
 """
-
 from typing import List, Dict, Any, Optional
 import httpx
 import structlog
-
-from .config import ServiceConfig
-from .rankers import (
+import asyncio
+from config import ServiceConfig
+from rankers import (
     BM25Ranker,
     CosineRanker,
     HybridRanker,
@@ -17,9 +16,7 @@ from .rankers import (
     FeatureExtractor
 )
 
-
 logger = structlog.get_logger()
-
 
 class Distiller:
     """
@@ -31,6 +28,8 @@ class Distiller:
     def __init__(self, config: ServiceConfig):
         self.config = config
         self.http_client = httpx.AsyncClient(timeout=30.0)
+        self.retry_attempts = 3
+        self.retry_backoff_seconds = 0.2
 
         # Initialize rankers
         self.bm25_ranker = BM25Ranker(config.bm25)
@@ -192,17 +191,25 @@ class Distiller:
         """Get embedding for query."""
         url = f"{self.config.memory_services.embedding_url}/embed"
 
-        try:
-            response = await self.http_client.post(
-                url,
-                json={"text": query, "normalize": True}
-            )
-            response.raise_for_status()
-            data = response.json()
-            return data.get("embedding", [])
-        except Exception as e:
-            logger.error("Failed to get query embedding", error=str(e))
-            raise
+        last_error = None
+        for attempt in range(1, self.retry_attempts + 1):
+            try:
+                response = await self.http_client.post(
+                    url,
+                    json={"texts": [query], "normalize": True}
+                )
+                response.raise_for_status()
+                data = response.json()
+                embeddings = data.get("embeddings", [])
+                return embeddings[0] if embeddings else []
+            except Exception as e:
+                last_error = e
+                if attempt == self.retry_attempts:
+                    logger.error("Failed to get query embedding", error=str(e))
+                    raise
+                backoff = self.retry_backoff_seconds * (2 ** (attempt - 1))
+                logger.warning("retry_get_query_embedding", attempt=attempt, backoff=backoff, error=str(e))
+                await asyncio.sleep(backoff)
 
     async def _retrieve_from_episodic(
         self,
@@ -213,34 +220,41 @@ class Distiller:
         """Retrieve from episodic memory."""
         url = f"{self.config.memory_services.episodic_memory_url}/search"
 
-        try:
-            response = await self.http_client.post(
-                url,
-                json={
-                    "query_embedding": query_embedding,
-                    "top_k": top_k,
-                    "filter": filter_dict or {}
-                }
-            )
-            response.raise_for_status()
-            data = response.json()
+        last_error = None
+        for attempt in range(1, self.retry_attempts + 1):
+            try:
+                response = await self.http_client.post(
+                    url,
+                    json={
+                        "query_embedding": query_embedding,
+                        "top_k": top_k,
+                        "filter": filter_dict or {}
+                    }
+                )
+                response.raise_for_status()
+                data = response.json()
 
-            # Format episodes as documents
-            episodes = data.get("episodes", [])
-            documents = []
-            for ep in episodes:
-                doc = {
-                    "id": ep.get("id"),
-                    "text": self._episode_to_text(ep),
-                    "embedding": ep.get("embedding", {}).get("values", []),
-                    "metadata": ep
-                }
-                documents.append(doc)
+                # Format episodes as documents
+                episodes = data.get("episodes", [])
+                documents = []
+                for ep in episodes:
+                    doc = {
+                        "id": ep.get("id"),
+                        "text": self._episode_to_text(ep),
+                        "embedding": ep.get("embedding", {}).get("values", []),
+                        "metadata": ep
+                    }
+                    documents.append(doc)
 
-            return documents
-        except Exception as e:
-            logger.error("Failed to retrieve from episodic memory", error=str(e))
-            return []
+                return documents
+            except Exception as e:
+                last_error = e
+                if attempt == self.retry_attempts:
+                    logger.error("Failed to retrieve from episodic memory", error=str(e))
+                    return []
+                backoff = self.retry_backoff_seconds * (2 ** (attempt - 1))
+                logger.warning("retry_retrieve_episodic", attempt=attempt, backoff=backoff, error=str(e))
+                await asyncio.sleep(backoff)
 
     async def _retrieve_from_semantic(
         self,
@@ -251,34 +265,41 @@ class Distiller:
         """Retrieve from semantic memory."""
         url = f"{self.config.memory_services.semantic_memory_url}/search"
 
-        try:
-            response = await self.http_client.post(
-                url,
-                json={
-                    "query_embedding": query_embedding,
-                    "top_k": top_k,
-                    "filter": filter_dict or {}
-                }
-            )
-            response.raise_for_status()
-            data = response.json()
+        last_error = None
+        for attempt in range(1, self.retry_attempts + 1):
+            try:
+                response = await self.http_client.post(
+                    url,
+                    json={
+                        "query_embedding": query_embedding,
+                        "top_k": top_k,
+                        "filter": filter_dict or {}
+                    }
+                )
+                response.raise_for_status()
+                data = response.json()
 
-            # Format principles as documents
-            principles = data.get("principles", [])
-            documents = []
-            for prin in principles:
-                doc = {
-                    "id": prin.get("id"),
-                    "text": self._principle_to_text(prin),
-                    "embedding": prin.get("embedding", {}).get("values", []),
-                    "metadata": prin
-                }
-                documents.append(doc)
+                # Format principles as documents
+                principles = data.get("principles", [])
+                documents = []
+                for prin in principles:
+                    doc = {
+                        "id": prin.get("id"),
+                        "text": self._principle_to_text(prin),
+                        "embedding": prin.get("embedding", {}).get("values", []),
+                        "metadata": prin
+                    }
+                    documents.append(doc)
 
-            return documents
-        except Exception as e:
-            logger.error("Failed to retrieve from semantic memory", error=str(e))
-            return []
+                return documents
+            except Exception as e:
+                last_error = e
+                if attempt == self.retry_attempts:
+                    logger.error("Failed to retrieve from semantic memory", error=str(e))
+                    return []
+                backoff = self.retry_backoff_seconds * (2 ** (attempt - 1))
+                logger.warning("retry_retrieve_semantic", attempt=attempt, backoff=backoff, error=str(e))
+                await asyncio.sleep(backoff)
 
     def _episode_to_text(self, episode: Dict[str, Any]) -> str:
         """Convert episode to text for ranking."""

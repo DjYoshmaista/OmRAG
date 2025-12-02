@@ -11,8 +11,9 @@ from typing import Dict, List, Any, Optional
 from datetime import datetime, timedelta
 from collections import defaultdict
 import structlog
+from shared.utils.python import AsyncCircuitBreaker, CircuitOpenError, ERROR_TOTAL
 
-from .config import config
+from config import config
 
 logger = structlog.get_logger(__name__)
 
@@ -29,6 +30,14 @@ class MonitoringAggregator:
         self.config = config
         self.cache: Dict[str, Any] = {}
         self.cache_timestamps: Dict[str, datetime] = {}
+        self.breaker = AsyncCircuitBreaker(
+            failure_threshold=3,
+            recovery_timeout=30.0,
+            success_threshold=1,
+            expected_exceptions=(httpx.HTTPError, httpx.RequestError),
+            on_state_change=self._on_breaker_state_change,
+            on_failure=self._on_breaker_failure,
+        )
 
     async def get_hierarchical_overview(self) -> Dict[str, Any]:
         """
@@ -107,7 +116,6 @@ class MonitoringAggregator:
 
         async with httpx.AsyncClient() as client:
             if start_time and end_time:
-                # Range query
                 params = {
                     "query": query,
                     "start": start_time.isoformat(),
@@ -116,21 +124,36 @@ class MonitoringAggregator:
                 }
                 url = f"{self.config.prometheus.url}/api/v1/query_range"
             else:
-                # Instant query
                 params = {"query": query}
                 url = f"{self.config.prometheus.url}/api/v1/query"
 
-            response = await client.get(
-                url,
-                params=params,
-                timeout=self.config.prometheus.timeout
-            )
+            async def do_request():
+                return await client.get(
+                    url,
+                    params=params,
+                    timeout=self.config.prometheus.timeout
+                )
 
-            if response.status_code == 200:
-                return response.json()
-            else:
-                logger.error("promql_query_failed", status=response.status_code)
-                return {"status": "error", "error": response.text}
+            last_error = None
+            for attempt in range(1, self.retry_attempts + 1):
+                try:
+                    response = await self.breaker.call(do_request)
+                    if response.status_code == 200:
+                        return response.json()
+                    logger.error("promql_query_failed", status=response.status_code)
+                    return {"status": "error", "error": response.text}
+                except CircuitOpenError:
+                    logger.warning("promql_circuit_open", query=query)
+                    ERROR_TOTAL.labels(error_type="prometheus_circuit_open").inc()
+                    return {"status": "error", "data": []}
+                except Exception as e:
+                    last_error = e
+                    if attempt == self.retry_attempts:
+                        logger.error("promql_query_error", error=str(e))
+                        return {"status": "error", "error": str(e)}
+                    backoff = self.retry_backoff_seconds * (2 ** (attempt - 1))
+                    logger.warning("promql_retry", attempt=attempt, backoff=backoff, error=str(e))
+                    await asyncio.sleep(backoff)
 
     async def query_logs(
         self,
@@ -158,19 +181,34 @@ class MonitoringAggregator:
             }
 
             if start_time:
-                params["start"] = int(start_time.timestamp() * 1e9)  # Nanoseconds
+                params["start"] = int(start_time.timestamp() * 1e9)
 
-            response = await client.get(
-                f"{self.config.loki.url}/loki/api/v1/query",
-                params=params,
-                timeout=self.config.loki.timeout
-            )
+            async def do_request():
+                return await client.get(
+                    f"{self.config.loki.url}/loki/api/v1/query",
+                    params=params,
+                    timeout=self.config.loki.timeout
+                )
 
-            if response.status_code == 200:
-                return response.json()
-            else:
-                logger.error("logql_query_failed", status=response.status_code)
-                return {"status": "error", "error": response.text}
+            try:
+                response = await self.breaker.call(do_request)
+            except CircuitOpenError:
+                logger.warning("logql_circuit_open", query=query)
+                ERROR_TOTAL.labels(error_type="loki_circuit_open").inc()
+                # Fallback: serve empty result
+                return {"status": "error", "data": []}
+
+    def _on_breaker_state_change(self, old: str, new: str):
+        logger.info("monitoring_breaker_state_change", old_state=old, new_state=new)
+
+    def _on_breaker_failure(self, exc: Exception):
+        ERROR_TOTAL.labels(error_type="monitoring_breaker_failure").inc()
+
+        if response.status_code == 200:
+            return response.json()
+        else:
+            logger.error("logql_query_failed", status=response.status_code)
+            return {"status": "error", "error": response.text}
 
     async def get_actionable_events(
         self,

@@ -6,7 +6,12 @@ Provides HTTP API for storing and retrieving abstracted principles and patterns.
 
 import asyncio
 import logging
+import numpy as np
 from aiohttp import web
+from google.protobuf.json_format import MessageToDict, ParseDict
+
+# Import Protocol Buffer schemas
+from shared.schemas.python.principle_pb2 import Principle
 
 # Import shared monitoring utilities
 import time
@@ -109,6 +114,10 @@ class SemanticMemoryService:
         self.app.router.add_post("/principles/{id}/use", self.update_usage)
         self.app.router.add_get("/principles/domain/{domain}", self.list_by_domain)
         self.app.router.add_get("/statistics", self.get_statistics)
+        # Compatibility routes for tests
+        self.app.router.add_post("/store", self.store_principle_compat)
+        self.app.router.add_post("/get", self.get_principle_compat)
+        self.app.router.add_post("/search", self.search_principles)
 
     async def health_check(self, request: web.Request) -> web.Response:
         """Health check endpoint."""
@@ -297,6 +306,64 @@ class SemanticMemoryService:
             return web.json_response(
                 {"error": str(e)},
                 status=500,
+            )
+
+    async def store_principle_compat(self, request: web.Request) -> web.Response:
+        """Compatibility endpoint for /store (expected by tests)."""
+        try:
+            data = await request.json()
+            principle_data = data.get("principle", data)
+
+            # Parse JSON to Principle protobuf
+            principle = ParseDict(principle_data, Principle())
+
+            # Store principle
+            principle_id = await self.semantic_memory.store_principle(principle)
+
+            return web.json_response({
+                "success": True,
+                "principle_id": principle_id
+            })
+
+        except Exception as e:
+            logger.error("principle_storage_failed", error=str(e))
+            return web.json_response(
+                {"success": False, "error": str(e)},
+                status=500
+            )
+
+    async def get_principle_compat(self, request: web.Request) -> web.Response:
+        """Compatibility endpoint for /get (expected by tests)."""
+        try:
+            data = await request.json()
+            principle_id = data.get("principle_id")
+
+            if not principle_id:
+                return web.json_response(
+                    {"error": "principle_id is required"},
+                    status=400
+                )
+
+            principle = await self.semantic_memory.get_principle(principle_id)
+
+            if principle is None:
+                return web.json_response(
+                    {"error": "Principle not found"},
+                    status=404
+                )
+
+            # Convert to JSON
+            principle_dict = MessageToDict(principle)
+
+            return web.json_response({
+                "principle": principle_dict
+            })
+
+        except Exception as e:
+            logger.error("principle_retrieval_failed", error=str(e))
+            return web.json_response(
+                {"error": str(e)},
+                status=500
             )
 
     async def start(self):

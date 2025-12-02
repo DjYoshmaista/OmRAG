@@ -18,7 +18,7 @@ openai==1.6.1
 anthropic==0.7.7
 
 # Protocol Buffers
-protobuf==4.25.1
+protobuf>=4.24.0
 
 # Logging
 structlog==23.2.0

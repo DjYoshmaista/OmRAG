@@ -6,7 +6,6 @@ aioredis>=2.0.1
 
 # HTTP server
 aiohttp
-asyncio
 
 # Configuration
 python-dotenv>=1.0.0

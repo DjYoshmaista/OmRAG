@@ -1,3 +1,1 @@
-"""
-Episodic Memory Service Package.
-"""
+"""episodic_memory_service package."""

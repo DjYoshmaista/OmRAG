@@ -162,6 +162,26 @@ class TestSuiteRunner:
                     "service_unit": tests["service_unit"],
                     "integration": tests["integration"],
                 }
+            elif category == "phase_8_5":
+                # Filter services for Phase 8.5
+                phase_services = ["llm_config_service", "training_service"]
+                phase_tests = []
+                for service in phase_services:
+                    service_dir = self.services_dir / service / "tests"
+                    if service_dir.exists():
+                        phase_tests.extend(list(service_dir.glob("test_*.py")))
+                
+                # Filter integration tests for Phase 8.5
+                phase_integration = []
+                if tests["integration"]:
+                    for test in tests["integration"]:
+                        if "llm_config" in test.name or "training" in test.name:
+                            phase_integration.append(test)
+                            
+                tests = {
+                    "service_unit": phase_tests,
+                    "integration": phase_integration
+                }
             else:
                 self.logger.warning(f"Unknown category: {category}")
                 return {}
@@ -394,7 +414,7 @@ Examples:
 
     parser.add_argument(
         "--category",
-        choices=["zig", "protobuf", "shared_utils", "service_unit", "integration", "unit", "python"],
+        choices=["zig", "protobuf", "shared_utils", "service_unit", "integration", "unit", "python", "phase_8_5"],
         help="Run specific test category"
     )
 

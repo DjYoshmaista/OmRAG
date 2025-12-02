@@ -14,6 +14,30 @@ aiohttp-cors>=0.7.0
 httpx
 fastapi
 starlette
+cryptography>=41.0.0
+uvicorn>=0.23.2
+
+# ========================================
+# Databases
+# ========================================
+databases[postgresql]>=0.9.0
+databases[mysql]>=0.9.0
+databases[sqlite]>=0.9.0
+databases[mssql]>=0.9.0
+databases[oracle]>=0.9.0
+databases[firebird]>=0.9.0
+databases[asyncpg]>=0.9.0
+databases[trino]>=0.9.0
+databases[mssql]>=0.9.0
+databases[clickhouse]>=0.9.0
+databases[vertica]>=0.9.0
+databases[neo4j]>=0.9.0
+psycopg2-binary>=2.9.6
+
+# ========================================
+# Asynchronous Frameworks
+# ========================================
+uvloop>=0.17.0
 
 # ========================================
 # Configuration & Settings

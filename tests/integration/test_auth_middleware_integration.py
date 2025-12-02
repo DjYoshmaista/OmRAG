@@ -19,13 +19,19 @@ def auth_service_url():
 @pytest_asyncio.fixture
 async def authenticated_user(auth_service_url):
     """Create and authenticate a test user."""
+    import time
     async with httpx.AsyncClient() as client:
+        # Use timestamp to ensure unique username
+        timestamp = str(int(time.time() * 1000000))
+        username = f"test_user_{timestamp}"
+        email = f"test_{timestamp}@example.com"
+
         # Register user
         response = await client.post(
             f"{auth_service_url}/api/v1/auth/register",
             json={
-                "username": f"test_user_{asyncio.current_task().get_name()}",
-                "email": f"test_{asyncio.current_task().get_name()}@example.com",
+                "username": username,
+                "email": email,
                 "password": "SecurePass123!"
             }
         )
@@ -36,19 +42,41 @@ async def authenticated_user(auth_service_url):
                 "refresh_token": tokens["refresh_token"],
                 "user": response.json()["user"]
             }
+        elif response.status_code == 400:
+            # Try login if user already exists
+            login_response = await client.post(
+                f"{auth_service_url}/api/v1/auth/login",
+                json={
+                    "username": username,
+                    "password": "SecurePass123!"
+                }
+            )
+            if login_response.status_code == 200:
+                tokens = login_response.json()["tokens"]
+                return {
+                    "access_token": tokens["access_token"],
+                    "refresh_token": tokens["refresh_token"],
+                    "user": login_response.json()["user"]
+                }
         return None
 
 
 @pytest_asyncio.fixture
 async def admin_user(auth_service_url):
     """Create and authenticate an admin user."""
+    import time
     async with httpx.AsyncClient() as client:
+        # Use timestamp to ensure unique username
+        timestamp = str(int(time.time() * 1000000))
+        username = f"admin_user_{timestamp}"
+        email = f"admin_{timestamp}@example.com"
+
         # Register user
         response = await client.post(
             f"{auth_service_url}/api/v1/auth/register",
             json={
-                "username": f"admin_user_{asyncio.current_task().get_name()}",
-                "email": f"admin_{asyncio.current_task().get_name()}@example.com",
+                "username": username,
+                "email": email,
                 "password": "AdminPass123!"
             }
         )
@@ -73,10 +101,12 @@ class TestAuthenticationFlow:
     @pytest.mark.asyncio
     async def test_register_login_access(self, auth_service_url):
         """Test complete register -> login -> access flow."""
+        import time
         async with httpx.AsyncClient() as client:
             # Register
-            username = "flow_test_user"
-            email = "flowtest@example.com"
+            timestamp = str(int(time.time() * 1000000))
+            username = f"flow_test_user_{timestamp}"
+            email = f"flowtest_{timestamp}@example.com"
             password = "FlowTest123!"
 
             reg_response = await client.post(
@@ -199,8 +229,9 @@ class TestPasswordSecurity:
     @pytest.mark.asyncio
     async def test_password_strength_requirements(self, auth_service_url):
         """Test various password strength scenarios."""
+        import time
         test_cases = [
-            ("weak", 400, "too short"),  # Too short
+            ("weak", 400, "8 characters"),  # Too short - Pydantic says "at least 8 characters"
             ("nouppercase1!", 400, "uppercase"),  # No uppercase
             ("NOLOWERCASE1!", 400, "lowercase"),  # No lowercase
             ("NoDigitsHere!", 400, "digit"),  # No digits
@@ -210,11 +241,13 @@ class TestPasswordSecurity:
 
         async with httpx.AsyncClient() as client:
             for password, expected_status, error_keyword in test_cases:
+                # Use timestamp to ensure unique usernames
+                timestamp = str(int(time.time() * 1000000))
                 response = await client.post(
                     f"{auth_service_url}/api/v1/auth/register",
                     json={
-                        "username": f"pwtest_{password[:5]}",
-                        "email": f"pwtest_{password[:5]}@example.com",
+                        "username": f"pwtest_{timestamp}",
+                        "email": f"pwtest_{timestamp}@example.com",
                         "password": password
                     }
                 )
@@ -312,13 +345,16 @@ class TestConcurrentAuth:
     @pytest.mark.asyncio
     async def test_concurrent_registrations(self, auth_service_url):
         """Test multiple concurrent registrations."""
+        import time
+        timestamp = int(time.time() * 1000000)
+
         async def register_user(index):
             async with httpx.AsyncClient() as client:
                 response = await client.post(
                     f"{auth_service_url}/api/v1/auth/register",
                     json={
-                        "username": f"concurrent_user_{index}",
-                        "email": f"concurrent{index}@example.com",
+                        "username": f"concurrent_user_{timestamp}_{index}",
+                        "email": f"concurrent{timestamp}_{index}@example.com",
                         "password": "ConcurrentPass123!"
                     }
                 )

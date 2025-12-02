@@ -1,0 +1,38 @@
+{
+  "name": "@omrag/api-client",
+  "version": "1.0.0",
+  "description": "HTTP clients for all O-RAG backend services",
+  "main": "./src/index.ts",
+  "types": "./src/index.ts",
+  "exports": {
+    ".": "./src/index.ts",
+    "./auth": "./src/clients/auth.ts",
+    "./memory": "./src/clients/memory.ts",
+    "./planning": "./src/clients/planning.ts",
+    "./ai": "./src/clients/ai.ts",
+    "./monitoring": "./src/clients/monitoring.ts"
+  },
+  "scripts": {
+    "build": "tsc",
+    "type-check": "tsc --noEmit",
+    "test": "vitest run",
+    "test:coverage": "vitest run --coverage",
+    "test:watch": "vitest",
+    "clean": "rm -rf dist",
+    "dev": "tsc --watch"
+  },
+  "keywords": [
+    "api",
+    "client",
+    "http",
+    "orag"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "@omrag/types": "workspace:*",
+    "ky": "^1.7.0"
+  },
+  "devDependencies": {
+    "typescript": "^5.5.0"
+  }
+}

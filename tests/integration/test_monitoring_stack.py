@@ -395,7 +395,7 @@ async def test_alertmanager_configuration():
         assert data["status"] == "success"
 
         # Verify config is loaded
-        config = data["data"]["config"]
+        config = data["data"]["configJSON"]
         assert "route" in config
         assert "receivers" in config
 
@@ -414,7 +414,7 @@ async def test_redis_exporter_metrics():
             pytest.skip("Redis exporter not available")
 
 
-@pytest.mark.skip(reason="Known segfault issue with prometheus_client in test context")
+@pytest.mark.skip(reason="Known segfault issue with prometheus_client in test context (leave skipped until library fixes upstream issue)")
 @pytest.mark.asyncio
 async def test_custom_metrics_tracking():
     """Test custom metric tracking in services."""

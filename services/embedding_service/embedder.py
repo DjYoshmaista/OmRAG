@@ -6,21 +6,16 @@ Supports multiple backends:
 - ONNX Runtime (optimized)
 - Zig-optimized post-processing
 """
-
 import logging
 from typing import List, Optional, Union
 from functools import lru_cache
 import hashlib
-
 import numpy as np
 import torch
 from sentence_transformers import SentenceTransformer
-
-from .config import ModelConfig, CacheConfig
-
+from config import ModelConfig, CacheConfig
 
 logger = logging.getLogger(__name__)
-
 
 class EmbeddingCache:
     """Simple LRU cache for embeddings."""
@@ -145,9 +140,9 @@ class Embedder:
 
         # Cache single text embedding
         if is_single and self.cache:
-            self.cache.put(texts[0], embeddings)
+            self.cache.put(texts[0], embeddings[0])
 
-        return embeddings if not is_single else embeddings
+        return embeddings[0] if is_single else embeddings
 
     def encode_batch(
         self,

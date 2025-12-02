@@ -56,6 +56,48 @@ services:
     networks:
       - orag-test-network
 
+  # Phase 8.5 Services
+  llm-config-service:
+    build:
+      context: .
+      dockerfile: services/llm_config_service/Dockerfile
+    container_name: orag-test-llm-config
+    depends_on:
+      - redis
+    environment:
+      - HOST=0.0.0.0
+      - PORT=8014
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_LLM_CONFIG_DB=6
+      - ENCRYPT_API_KEYS=true
+      - ENABLE_TEST_ENDPOINT=true
+      - ENABLE_MOCK_CLIENTS=true
+      - LOG_LEVEL=DEBUG
+    ports:
+      - "8014:8014"
+    networks:
+      - orag-test-network
+
+  training-service:
+    build:
+      context: .
+      dockerfile: services/training_service/Dockerfile
+    container_name: orag-test-training
+    depends_on:
+      - redis
+      - llm-config-service
+    environment:
+      - REDIS_HOST=redis
+      - REDIS_PORT=6379
+      - REDIS_DB_TRAINING=7
+      - LLM_CONFIG_SERVICE_URL=http://llm-config-service:8014
+      - LOG_LEVEL=DEBUG
+    ports:
+      - "8015:8015"
+    networks:
+      - orag-test-network
+
 networks:
   orag-test-network:
     driver: bridge

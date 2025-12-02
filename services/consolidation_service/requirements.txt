@@ -2,7 +2,6 @@
 
 # Async support
 aiohttp
-asyncio
 
 # Celery for background tasks
 celery[redis]>=5.3.0

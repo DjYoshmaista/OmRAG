@@ -1,0 +1,9 @@
+- [x] Add integration tests for OAuth/API keys/MFA/rate limiting
+- [x] Write OAuth setup guide and update status/auth docs
+- [ ] Verify runtime via docker-compose + updated test suites
+  - Current run (`pytest tests/integration/test_phase9_auth.py -v`) results:
+    - ✅ `test_oauth_endpoints_require_config`
+    - ❌ `test_api_key_lifecycle` (redis DataError on list scopes → fixed by serializing scopes/is_active before hset)
+    - ❌ `test_mfa_enrollment_and_verification` (redis DataError on bool/is_enabled → fixed by serializing MFA config before hset)
+    - ❌ `test_rate_limit_internal_endpoint` (never hit limit; fixed rate limiter to use unique members per request)
+  - Needed: rebuild/restart auth-service, then rerun `pytest tests/integration/test_phase9_auth.py -v` to verify fixes.

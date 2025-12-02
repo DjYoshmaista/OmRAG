@@ -6,6 +6,10 @@ Exports:
 - Prometheus metrics and decorators (from metrics)
 - Structured logging configuration (from logging_config)
 """
+import os
+
+# Prefer pure-Python protobuf to avoid upb import crashes during tests
+os.environ.setdefault("PROTOCOL_BUFFERS_PYTHON_IMPLEMENTATION", "python")
 
 from .connection_pool import (
     ConnectionPoolManager,
@@ -16,6 +20,7 @@ from .connection_pool import (
     PoolMetrics,
     CircuitBreaker,
 )
+from .circuit_breaker import AsyncCircuitBreaker, CircuitOpenError
 
 from .metrics import (
     # HTTP Metrics
@@ -113,6 +118,8 @@ __all__ = [
     "PoolConfig",
     "PoolMetrics",
     "CircuitBreaker",
+    "AsyncCircuitBreaker",
+    "CircuitOpenError",
 
     # HTTP Metrics
     "HTTP_REQUESTS_TOTAL",

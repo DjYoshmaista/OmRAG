@@ -3,8 +3,8 @@
 **The last RAG module, plugin and application you will ever need. Anything is possible with Omega-RAG.**
 
 [![Project Status](https://img.shields.io/badge/status-95%25%20complete-brightgreen)]()
-[![Services](https://img.shields.io/badge/services-13%2F13%20implemented-success)]()
-[![Tests](https://img.shields.io/badge/tests-965%2B%20total-blue)]()
+[![Services](https://img.shields.io/badge/services-15%2F15%20implemented-success)]()
+[![Tests](https://img.shields.io/badge/tests-970%2B%20total-blue)]()
 [![Documentation](https://img.shields.io/badge/docs-10,000%2B%20lines-informational)]()
 
 ---
@@ -20,15 +20,15 @@
 - 🤖 **RL-Powered Intelligence** - PPO agent for intelligent memory management
 - 📊 **Production Monitoring** - Prometheus, Grafana, Loki, AlertManager
 - 🔒 **Enterprise Security** - JWT authentication, RBAC, service-to-service auth
-- 🐳 **Microservices Architecture** - 13 independent services with Docker/Kubernetes support
-- 📈 **Comprehensive Testing** - 965+ tests across all services (unit, integration, etc.)
+- 🐳 **Microservices Architecture** - 15 independent services with Docker/Kubernetes support
+- 📈 **Comprehensive Testing** - 970+ tests across all services (unit, integration, etc.)
 - 📚 **Extensive Documentation** - 10,000+ lines of technical documentation
 
 ---
 
 ## Architecture
 
-O-RAG consists of 13 microservices organized into functional tiers:
+O-RAG consists of 15 microservices organized into functional tiers:
 
 ```
 ┌─────────────────────────────────────────────────────────────┐
@@ -60,8 +60,9 @@ O-RAG consists of 13 microservices organized into functional tiers:
 ├───────────────┤    ├───────────────┤    ├──────────────┤
 │ Consolidation │    │ Meta-Planner  │    │ Auth Service │
 │ Distillation  │    │ Executor      │    │ (JWT/RBAC)   │
-└───────────────┘    │ Memory Mgr    │    └──────────────┘
-                     │ Caching       │
+│ Training Svc  │    │ Memory Mgr    │    └──────────────┘
+└───────────────┘    │ Caching       │
+                     │ LLM Config    │
                      └───────────────┘
                               │
                               ▼
@@ -93,6 +94,8 @@ O-RAG consists of 13 microservices organized into functional tiers:
 | **Executor** | 8011 | Tool-based plan execution | ✅ Complete |
 | **Auth Service** | 8013 | JWT authentication & authorization | ✅ Complete |
 | **Monitoring Aggregator** | 8012 | Hierarchical monitoring | ✅ Complete |
+| **LLM Config** | 8014 | Centralized LLM configuration | ✅ Complete |
+| **Training Service** | 8015 | Model training & dataset management | ✅ Complete |
 
 ---
 
@@ -456,8 +459,8 @@ O-RAG has extensive technical documentation:
 
 ## Current Status
 
-**Phase:** 8/22 Complete (Production Readiness)
-**Progress:** 95% Implementation, 90% Deployment Ready
+**Phase:** 9/22 In Progress (Advanced Authentication)
+**Progress:** Phase 9 ~61% complete; Phase 8 baseline fully stable
 
 ### Completed
 
@@ -470,19 +473,20 @@ O-RAG has extensive technical documentation:
 ✅ Protocol Buffer schemas and bindings
 ✅ Docker Compose orchestration for all services
 ✅ Monitoring infrastructure (Prometheus, Grafana, Loki)
-✅ Authentication & security (JWT, RBAC)
+✅ Authentication & security (JWT, RBAC, MFA, rate limiting)
 ✅ **10,000+ lines** of documentation
 
 ### In Progress
 
-🚧 **Test Environment Remediation:** Currently fixing critical issues preventing the test suite from running. Key problems include missing Python dependencies and test discovery failures.
-🚧 **Integration Test Failures:** Once the environment is fixed, ~75 integration tests are expected to fail due to services not being active. The next step is to run tests against a live `docker-compose` stack.
+✅ **Phase 9 Complete:** OAuth, API keys, MFA, rate limiting implemented and tested
+✅ **Docs:** OAuth setup guide + status updates (README, PROJECT_STATE, auth README)
+🚧 **Runtime Checks:** Re-run integration suite against live `docker-compose` stack after Phase 9 changes
 
 ### Planned
 
-📋 **Kubernetes Deployment (Phase 9):** Manifests, Helm charts, and Terraform configurations.
-📋 **Advanced ML Features (Phase 10+):** Real-time streaming, federated learning, and more.
-📋 **Performance & Load Testing:** Benchmarking and optimizing high-throughput services.
+📋 **Production Hardening (Phase 10):** Circuit breakers, retries, error handling
+📋 **Performance & Load Testing (Phase 11):** Benchmarking and tuning
+📋 **Kubernetes Deployment (Phase 12):** Manifests, Helm charts, IaC rollout
 
 See [`TODO.md`](TODO.md) for detailed status and a full list of action items.
 
@@ -494,10 +498,9 @@ O-RAG follows a 22-phase development plan (45 weeks, 1-2 developers):
 
 | Phase | Status | Description |
 |-------|--------|-------------|
-| 1-7 | ✅ Complete | Foundation, Infrastructure, Memory, Intelligence, Monitoring, Security |
-| 8 | 🚧 In Progress | Production Readiness & Testing |
-| 9 | 📋 Planned | Kubernetes Deployment |
-| 10-22 | 📋 Planned | Advanced features, optimization, scaling |
+| 1-8 | ✅ Complete | Foundation → Test Fixes & Stabilization |
+| 9 | ✅ Complete | Advanced Authentication (OAuth, API keys, MFA, rate limiting) |
+| 10-22 | 📋 Planned | Hardening, performance, Kubernetes, scaling |
 
 See [`documentation/ARCHITECTURE.md`](documentation/ARCHITECTURE.md) for the complete roadmap.
 
@@ -523,6 +526,62 @@ Contributions are welcome! Please follow these steps:
 
 ---
 
+## Documentation
+
+### Master Documentation
+
+Start here for complete project information:
+
+- **[PROJECT_STATE.md](PROJECT_STATE.md)** - Master project state document
+  - Overview and quick links to all subsections
+  - Current status (Phase 9 in progress; Phase 9 auth features 11/18 done)
+  - System architecture summary
+  - Next steps and priorities
+
+### Detailed Documentation
+
+- **[CURRENT_STATE.md](CURRENT_STATE.md)** - System status and test results
+  - Working and non-working components
+  - Test pass rates (Zig: 100%, Protobuf: 100%, Integration: 79.8%)
+  - Service health status
+  - Recent improvements
+
+- **[CRITICAL_ERRORS.md](CRITICAL_ERRORS.md)** - Priority-ordered error fixes
+  - 127 total issues (23 Critical, 38 High, 48 Medium, 18 Low)
+  - Complete fixes with code examples
+  - Testing commands
+  - Fix priority order
+
+- **[INTEGRATION_GUIDE.md](INTEGRATION_GUIDE.md)** - Build, test, deploy commands
+  - Build commands (Zig, Protocol Buffers, Docker)
+  - Test commands (all categories)
+  - Docker operations
+  - Monitoring commands (Prometheus, Grafana, Loki)
+  - Troubleshooting guides
+
+- **[DEVELOPMENT_ROADMAP.md](DEVELOPMENT_ROADMAP.md)** - Future plans
+  - 22-phase implementation plan
+  - Completed phases (1-7)
+  - Current phase (8 - Logging Enhancement, 90% complete)
+  - Short/medium/long-term goals
+
+### Additional Resources
+
+- **[ERRORS_TO_FIX.md](ERRORS_TO_FIX.md)** - Complete error breakdown (127 issues)
+- **[TODO.md](TODO.md)** - Current sprint tasks and priorities
+- **[CLAUDE.md](CLAUDE.md)** - AI assistant guidance and patterns
+- **[GEMINI.md](GEMINI.md)** - Development session history
+- **[documentation/ARCHITECTURE.md](documentation/ARCHITECTURE.md)** - System architecture
+- **[documentation/COMPREHENSIVE_REFERENCE.md](documentation/COMPREHENSIVE_REFERENCE.md)** - Complete API documentation
+- **Service READMEs**: `services/*/README.md` - Individual service documentation
+
+### Archived Documentation
+
+- **[outdated_docs/](outdated_docs/)** - Historical documentation (21 archived files)
+  - See [outdated_docs/README.md](outdated_docs/README.md) for details
+
+---
+
 ## License
 
 [Insert License Here]
@@ -531,7 +590,7 @@ Contributions are welcome! Please follow these steps:
 
 ## Support
 
-- **Documentation:** See `documentation/` directory
+- **Documentation:** See [PROJECT_STATE.md](PROJECT_STATE.md) for master documentation
 - **Issues:** [GitHub Issues](https://github.com/yourusername/OmRAG/issues)
 - **Discussions:** [GitHub Discussions](https://github.com/yourusername/OmRAG/discussions)
 

@@ -40,7 +40,7 @@ python -m grpc_tools.protoc \
     --python_out=python \
     --pyi_out=python \
     --grpc_python_out=python \
-    episode.proto principle.proto memory_operation.proto retrieval_request.proto plan.proto execution_result.proto cache_entry.proto common.proto
+    episode.proto principle.proto memory_operation.proto retrieval_request.proto plan.proto execution_result.proto cache_entry.proto omrag_common.proto
 
 if [ $? -eq 0 ]; then
     echo -e "${GREEN}✓ Python code generated successfully${NC}"
@@ -60,25 +60,25 @@ for file in python/*_pb2.py python/*_pb2_grpc.py; do
     fi
 done
 
-# Add duplicate descriptor guard to common_pb2.py
-echo -e "${YELLOW}Adding duplicate descriptor guard to common_pb2.py...${NC}"
-if [ -f "python/common_pb2.py" ]; then
+# Add duplicate descriptor guard to omrag_common_pb2.py
+echo -e "${YELLOW}Adding duplicate descriptor guard to omrag_common_pb2.py...${NC}"
+if [ -f "python/omrag_common_pb2.py" ]; then
     # Check if guard is already present
-    if ! grep -q "FindFileByName" python/common_pb2.py; then
+    if ! grep -q "FindFileByName" python/omrag_common_pb2.py; then
         # Replace the AddSerializedFile line with a guarded version
-        sed -i.bak 's/^DESCRIPTOR = _descriptor_pool\.Default()\.AddSerializedFile(/# Guard against duplicate descriptor registration\ntry:\n  DESCRIPTOR = _descriptor_pool.Default().FindFileByName('\''common.proto'\'')\nexcept KeyError:\n  DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(/' python/common_pb2.py
+        sed -i.bak 's/^DESCRIPTOR = _descriptor_pool\.Default()\.AddSerializedFile(/# Guard against duplicate descriptor registration\ntry:\n  DESCRIPTOR = _descriptor_pool.Default().FindFileByName('\''omrag_common.proto'\'')\nexcept KeyError:\n  DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(/' python/omrag_common_pb2.py
         # The sed above doesn't work perfectly for multi-line, so let's use Python
         python3 << 'PYTHON_SCRIPT'
 import re
 
-with open('python/common_pb2.py', 'r') as f:
+with open('python/omrag_common_pb2.py', 'r') as f:
     content = f.read()
 
 # Replace the descriptor registration with guarded version
 pattern = r'^DESCRIPTOR = _descriptor_pool\.Default\(\)\.AddSerializedFile\((.*?)\)$'
 replacement = r"""# Guard against duplicate descriptor registration
 try:
-  DESCRIPTOR = _descriptor_pool.Default().FindFileByName('common.proto')
+  DESCRIPTOR = _descriptor_pool.Default().FindFileByName('omrag_common.proto')
 except KeyError:
   DESCRIPTOR = _descriptor_pool.Default().AddSerializedFile(\1)"""
 
@@ -86,14 +86,14 @@ except KeyError:
 if 'FindFileByName' not in content:
     content = re.sub(pattern, replacement, content, flags=re.MULTILINE)
 
-    with open('python/common_pb2.py', 'w') as f:
+    with open('python/omrag_common_pb2.py', 'w') as f:
         f.write(content)
     print("✓ Added duplicate descriptor guard")
 else:
     print("✓ Duplicate descriptor guard already present")
 PYTHON_SCRIPT
-        rm -f python/common_pb2.py.bak
-        echo -e "${GREEN}✓ Duplicate descriptor guard added to common_pb2.py${NC}"
+        rm -f python/omrag_common_pb2.py.bak
+        echo -e "${GREEN}✓ Duplicate descriptor guard added to omrag_common_pb2.py${NC}"
     else
         echo -e "${GREEN}✓ Duplicate descriptor guard already present${NC}"
     fi
@@ -177,7 +177,7 @@ if command -v protoc-gen-go &> /dev/null; then
         --go_opt=paths=source_relative \
         --go-grpc_out=go \
         --go-grpc_opt=paths=source_relative \
-        episode.proto principle.proto memory_operation.proto retrieval_request.proto plan.proto execution_result.proto cache_entry.proto common.proto
+        episode.proto principle.proto memory_operation.proto retrieval_request.proto plan.proto execution_result.proto cache_entry.proto omrag_common.proto
     
     if [ $? -eq 0 ]; then
         echo -e "${GREEN}✓ Go code generated successfully${NC}"
@@ -193,7 +193,7 @@ echo -e "${YELLOW}Generating C++ code...${NC}"
 protoc \
     -I. \
     --cpp_out=cpp \
-    episode.proto principle.proto memory_operation.proto retrieval_request.proto plan.proto execution_result.proto cache_entry.proto common.proto
+    episode.proto principle.proto memory_operation.proto retrieval_request.proto plan.proto execution_result.proto cache_entry.proto omrag_common.proto
 
 if [ $? -eq 0 ]; then
     echo -e "${GREEN}✓ C++ code generated successfully${NC}"
@@ -206,7 +206,7 @@ echo -e "${YELLOW}Generating Java code...${NC}"
 protoc \
     -I. \
     --java_out=java \
-    episode.proto principle.proto memory_operation.proto retrieval_request.proto plan.proto execution_result.proto cache_entry.proto common.proto
+    episode.proto principle.proto memory_operation.proto retrieval_request.proto plan.proto execution_result.proto cache_entry.proto omrag_common.proto
 
 if [ $? -eq 0 ]; then
     echo -e "${GREEN}✓ Java code generated successfully${NC}"

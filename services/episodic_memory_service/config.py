@@ -1,11 +1,9 @@
 """
 Configuration management for Episodic Memory Service.
 """
-
 from typing import Optional
 from pydantic import Field
 from pydantic_settings import BaseSettings, SettingsConfigDict
-
 
 class MilvusConfig(BaseSettings):
     """Milvus connection configuration."""

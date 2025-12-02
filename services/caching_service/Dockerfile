@@ -25,5 +25,8 @@ EXPOSE 8006
 HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
     CMD python -c "import requests; requests.get('http://localhost:8006/health')"
 
+# Set Python path
+ENV PYTHONPATH="/app:${PYTHONPATH}"
+
 # Run service
-CMD ["python", "main.py"]
+CMD ["python", "-m", "main"]

@@ -534,7 +534,7 @@ class TestGeneratedEndpoints:
 
 
     @pytest.mark.asyncio
-    async def test_list_collections(self, test_client):
+    async def test_list_collections_alt(self, test_client):
         """Test GET /collections."""
         # TODO: Add test data and assertions
         test_data = {}
@@ -548,7 +548,7 @@ class TestGeneratedEndpoints:
 
 
     @pytest.mark.asyncio
-    async def test_create_collection(self, test_client):
+    async def test_create_collection_alt(self, test_client):
         """Test POST /collections."""
         # TODO: Add test data and assertions
         test_data = {}
@@ -562,7 +562,7 @@ class TestGeneratedEndpoints:
 
 
     @pytest.mark.asyncio
-    async def test_delete_collection(self, test_client):
+    async def test_delete_collection_alt(self, test_client):
         """Test DELETE /collections/{name}."""
         # TODO: Add test data and assertions
         test_data = {}
@@ -577,7 +577,7 @@ class TestGeneratedEndpoints:
 
 
     @pytest.mark.asyncio
-    async def test_insert_vectors(self, test_client):
+    async def test_insert_vectors_alt(self, test_client):
         """Test POST /vectors/insert."""
         # TODO: Add test data and assertions
         test_data = {}
@@ -591,7 +591,7 @@ class TestGeneratedEndpoints:
 
 
     @pytest.mark.asyncio
-    async def test_search_vectors(self, test_client):
+    async def test_search_vectors_alt(self, test_client):
         """Test POST /vectors/search."""
         # TODO: Add test data and assertions
         test_data = {}
@@ -605,7 +605,7 @@ class TestGeneratedEndpoints:
 
 
     @pytest.mark.asyncio
-    async def test_delete_vectors(self, test_client):
+    async def test_delete_vectors_alt(self, test_client):
         """Test DELETE /vectors/delete."""
         # TODO: Add test data and assertions
         test_data = {}

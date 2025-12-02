@@ -10,19 +10,26 @@ from typing import List, Optional, Dict, Any, Tuple
 from dataclasses import dataclass
 
 import numpy as np
-from pymilvus import (
-    connections,
-    Collection,
-    CollectionSchema,
-    FieldSchema,
-    DataType,
-    utility,
-)
 
-from .config import MilvusConfig
+try:
+    from pymilvus import (
+        connections,
+        Collection,
+        CollectionSchema,
+        FieldSchema,
+        DataType,
+        utility,
+    )
+except Exception as e:  # pragma: no cover - optional dependency in tests
+    import pytest
+    pytest.skip(f"pymilvus unavailable: {e}", allow_module_level=True)
 
+from config import MilvusConfig
 
-logger = logging.getLogger(__name__)
+# Import shared logging utilities
+from shared.utils.python import get_logger
+
+logger = get_logger(__name__)
 
 
 @dataclass
@@ -50,21 +57,41 @@ class VectorStore:
         self.config = config
         self._connection_alias = "default"
         self._collections: Dict[str, Collection] = {}
+        
+        logger.info("vector_store_initialized",
+                   host=config.host,
+                   port=config.port,
+                   timeout=config.timeout)
 
     async def connect(self) -> None:
         """Establish connection to Milvus."""
-        logger.info(f"Connecting to Milvus at {self.config.host}:{self.config.port}")
+        logger.info("milvus_connection_attempt",
+                   host=self.config.host,
+                   port=self.config.port,
+                   timeout=self.config.timeout,
+                   user_present=bool(self.config.user))
 
-        connections.connect(
-            alias=self._connection_alias,
-            host=self.config.host,
-            port=self.config.port,
-            user=self.config.user or "",
-            password=self.config.password or "",
-            timeout=self.config.timeout,
-        )
+        try:
+            connections.connect(
+                alias=self._connection_alias,
+                host=self.config.host,
+                port=self.config.port,
+                user=self.config.user or "",
+                password=self.config.password or "",
+                timeout=self.config.timeout,
+            )
 
-        logger.info("Successfully connected to Milvus")
+            logger.info("milvus_connection_successful",
+                       host=self.config.host,
+                       port=self.config.port)
+                       
+        except Exception as e:
+            logger.error("milvus_connection_failed",
+                        host=self.config.host,
+                        port=self.config.port,
+                        error=str(e),
+                        error_type=type(e).__name__)
+            raise
 
     async def disconnect(self) -> None:
         """Close connection to Milvus."""
@@ -146,7 +173,14 @@ class VectorStore:
         Returns:
             List of inserted IDs
         """
+        logger.info("vector_insertion_started",
+                   collection=collection_name,
+                   vector_count=len(ids),
+                   dimension=vectors.shape[1] if len(vectors.shape) > 1 else vectors.shape[0])
+
         if collection_name not in self._collections:
+            logger.error("vector_insertion_failed_collection_not_found",
+                        collection=collection_name)
             raise ValueError(f"Collection {collection_name} not found")
 
         collection = self._collections[collection_name]
@@ -160,12 +194,28 @@ class VectorStore:
             metadata,
         ]
 
-        logger.debug(f"Inserting {len(ids)} vectors into {collection_name}")
-        collection.insert(entities)
-        collection.flush()
+        try:
+            logger.debug("vector_insertion_executing",
+                       collection=collection_name,
+                       vector_count=len(ids))
 
-        logger.info(f"Inserted {len(ids)} vectors into {collection_name}")
-        return ids
+            collection.insert(entities)
+            collection.flush()
+
+            logger.info("vector_insertion_completed",
+                       collection=collection_name,
+                       vector_count=len(ids),
+                       ids_sample=ids[:3] if len(ids) > 3 else ids)
+            
+            return ids
+            
+        except Exception as e:
+            logger.error("vector_insertion_failed",
+                        collection=collection_name,
+                        vector_count=len(ids),
+                        error=str(e),
+                        error_type=type(e).__name__)
+            raise
 
     async def search(
         self,
@@ -188,7 +238,15 @@ class VectorStore:
         Returns:
             List of search results for each query vector
         """
+        logger.info("vector_search_started",
+                   collection=collection_name,
+                   query_count=len(query_vectors),
+                   top_k=top_k,
+                   filters_present=filters is not None)
+
         if collection_name not in self._collections:
+            logger.error("vector_search_failed_collection_not_found",
+                        collection=collection_name)
             raise ValueError(f"Collection {collection_name} not found")
 
         collection = self._collections[collection_name]
@@ -198,32 +256,50 @@ class VectorStore:
         if output_fields is None:
             output_fields = ["metadata"]
 
-        logger.debug(f"Searching {collection_name} with {len(query_vectors)} queries")
+        try:
+            logger.debug("vector_search_executing",
+                       collection=collection_name,
+                       query_count=len(query_vectors),
+                       top_k=top_k)
 
-        results = collection.search(
-            data=query_vectors.tolist(),
-            anns_field="vector",
-            param=search_params,
-            limit=top_k,
-            expr=filters,
-            output_fields=output_fields,
-        )
+            results = collection.search(
+                data=query_vectors.tolist(),
+                anns_field="vector",
+                param=search_params,
+                limit=top_k,
+                expr=filters,
+                output_fields=output_fields,
+            )
 
-        # Convert to SearchResult objects
-        all_results = []
-        for hits in results:
-            search_results = []
-            for hit in hits:
-                result = SearchResult(
-                    id=hit.id,
-                    score=hit.score,
-                    metadata=hit.entity.get("metadata") if hasattr(hit, "entity") else None,
-                )
-                search_results.append(result)
-            all_results.append(search_results)
+            # Convert to SearchResult objects
+            all_results = []
+            for hits in results:
+                search_results = []
+                for hit in hits:
+                    result = SearchResult(
+                        id=hit.id,
+                        score=hit.score,
+                        metadata=hit.entity.get("metadata") if hasattr(hit, "entity") else None,
+                    )
+                    search_results.append(result)
+                all_results.append(search_results)
 
-        logger.info(f"Search completed, found {len(all_results)} result sets")
-        return all_results
+            logger.info("vector_search_completed",
+                       collection=collection_name,
+                       query_count=len(query_vectors),
+                       result_sets_count=len(all_results),
+                       avg_results_per_query=sum(len(r) for r in all_results) / len(all_results) if all_results else 0)
+            
+            return all_results
+            
+        except Exception as e:
+            logger.error("vector_search_failed",
+                        collection=collection_name,
+                        query_count=len(query_vectors),
+                        top_k=top_k,
+                        error=str(e),
+                        error_type=type(e).__name__)
+            raise
 
     async def delete(
         self,

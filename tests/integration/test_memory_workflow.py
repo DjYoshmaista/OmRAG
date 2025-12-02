@@ -82,17 +82,14 @@ async def test_episodic_memory_episode_storage(
     response = await http_client.post(
         f"{service_url['episodic_memory']}/search",
         json={
-            "query": "test problem",
-            "k": 5,
-            "filters": {
-                "category": "testing",
-                "success": True
-            }
+            "query_text": "test problem",
+            "top_k": 5
         }
     )
     assert response.status_code == 200
     data = response.json()
-    assert "episodes" in data
+    assert "results" in data
+    assert data["count"] >= 1
 
 
 @pytest.mark.asyncio
@@ -123,16 +120,15 @@ async def test_semantic_memory_principle_storage(
     response = await http_client.post(
         f"{service_url['semantic_memory']}/search",
         json={
-            "query": "test principle",
-            "k": 5,
-            "filters": {
-                "category": "testing"
-            }
+            "query_text": "test principle",
+            "top_k": 5,
+            "category": "testing"
         }
     )
     assert response.status_code == 200
     data = response.json()
-    assert "principles" in data
+    assert "results" in data
+    assert data["count"] >= 1
 
 
 @pytest.mark.asyncio

@@ -12,6 +12,7 @@ import httpx
 import asyncio
 import logging
 import os
+import numpy as np
 from typing import Any, Dict, Optional
 from datetime import datetime
 from config import load_config
@@ -31,6 +32,8 @@ from shared.utils.python import (
     HTTP_REQUESTS_TOTAL,
     HTTP_REQUEST_DURATION_SECONDS,
     HTTP_REQUESTS_IN_PROGRESS,
+    AsyncCircuitBreaker,
+    CircuitOpenError,
 )
 from rl_agent import RLMemoryAgent
 
@@ -118,6 +121,14 @@ class MemoryManagerService:
 
         # HTTP clients for memory services
         self.http_client = httpx.AsyncClient(timeout=10.0)
+        self.breaker = AsyncCircuitBreaker(
+            failure_threshold=3,
+            recovery_timeout=20.0,
+            success_threshold=1,
+            expected_exceptions=(httpx.HTTPError, httpx.RequestError),
+        )
+        self.retry_attempts = 3
+        self.retry_backoff_seconds = 0.2
 
         # Setup aiohttp application
         self.app = web.Application(middlewares=[metrics_middleware])
@@ -489,9 +500,37 @@ class MemoryManagerService:
     async def _fetch_metrics(self, url: str) -> Dict[str, Any]:
         """Fetch metrics from a service endpoint."""
         try:
-            response = await self.http_client.get(url)
-            response.raise_for_status()
-            return response.json()
+            last_error: Optional[Exception] = None
+
+            async def do_request():
+                resp = await self.http_client.get(url)
+                resp.raise_for_status()
+                return resp
+
+            for attempt in range(1, self.retry_attempts + 1):
+                try:
+                    response = await self.breaker.call(do_request)
+                    return response.json()
+                except CircuitOpenError:
+                    raise
+                except Exception as exc:
+                    last_error = exc
+                    if attempt == self.retry_attempts:
+                        break
+                    backoff = self.retry_backoff_seconds * (2 ** (attempt - 1))
+                    logger.warning(
+                        "fetch_metrics_retry",
+                        url=url,
+                        attempt=attempt,
+                        max_attempts=self.retry_attempts,
+                        backoff=backoff,
+                        error=str(exc),
+                    )
+                    await asyncio.sleep(backoff)
+
+            if last_error:
+                raise last_error
+            raise RuntimeError("fetch_metrics retry loop exhausted without response")
         except Exception as e:
             logger.warning("Failed to fetch metrics", url=url, error=str(e))
             return {}

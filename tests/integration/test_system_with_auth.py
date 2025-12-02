@@ -33,13 +33,15 @@ def service_urls():
 @pytest_asyncio.fixture
 async def authenticated_client(service_urls):
     """Create authenticated HTTP client."""
+    import time
+    timestamp = str(int(time.time() * 1000000))
     async with httpx.AsyncClient() as client:
         # Register and login
         response = await client.post(
             f"{service_urls['auth']}/api/v1/auth/register",
             json={
-                "username": f"system_test_user",
-                "email": f"systemtest@example.com",
+                "username": f"system_test_user_{timestamp}",
+                "email": f"systemtest_{timestamp}@example.com",
                 "password": "SystemTest123!"
             }
         )
@@ -205,13 +207,17 @@ class TestEndToEndWithAuth:
     @pytest.mark.asyncio
     async def test_user_registration_to_service_access(self, service_urls):
         """Test complete flow from registration to accessing services."""
+        import time
+        timestamp = str(int(time.time() * 1000000))
+        username = f"e2e_workflow_user_{timestamp}"
+
         async with httpx.AsyncClient() as client:
             # 1. Register user
             reg_response = await client.post(
                 f"{service_urls['auth']}/api/v1/auth/register",
                 json={
-                    "username": "e2e_workflow_user",
-                    "email": "e2eworkflow@example.com",
+                    "username": username,
+                    "email": f"e2eworkflow_{timestamp}@example.com",
                     "password": "E2EWorkflow123!",
                     "full_name": "E2E Workflow User"
                 }
@@ -236,8 +242,8 @@ class TestEndToEndWithAuth:
             )
             assert me_response.status_code == 200
             user_data = me_response.json()
-            assert user_data["username"] == "e2e_workflow_user"
-            assert user_data["email"] == "e2eworkflow@example.com"
+            assert user_data["username"] == username
+            assert user_data["email"] == f"e2eworkflow_{timestamp}@example.com"
 
             # 4. Change password
             password_response = await client.post(
@@ -254,7 +260,7 @@ class TestEndToEndWithAuth:
             login_response = await client.post(
                 f"{service_urls['auth']}/api/v1/auth/login",
                 json={
-                    "username": "e2e_workflow_user",
+                    "username": username,
                     "password": "NewE2EPass456!"
                 }
             )
@@ -334,15 +340,19 @@ class TestSystemScalability:
     @pytest.mark.slow
     async def test_concurrent_user_operations(self, service_urls):
         """Test system with multiple concurrent authenticated users."""
+        import time
+        timestamp = int(time.time() * 1000000)
+
         async def user_workflow(user_id):
             """Simulate user workflow."""
-            async with httpx.AsyncClient() as client:
+            # Use longer timeout for concurrent load
+            async with httpx.AsyncClient(timeout=30.0) as client:
                 # Register
                 reg_response = await client.post(
                     f"{service_urls['auth']}/api/v1/auth/register",
                     json={
-                        "username": f"concurrent_user_{user_id}",
-                        "email": f"concurrent{user_id}@example.com",
+                        "username": f"concurrent_user_{timestamp}_{user_id}",
+                        "email": f"concurrent{timestamp}_{user_id}@example.com",
                         "password": "ConcurrentPass123!"
                     }
                 )

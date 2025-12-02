@@ -7,7 +7,12 @@ Uses bcrypt for secure password hashing.
 import bcrypt
 import re
 from typing import Tuple
-from .config import PasswordConfig
+try:
+    from services.auth_service.config import PasswordConfig
+except ModuleNotFoundError:
+    import os, sys
+    sys.path.append(os.path.dirname(__file__))
+    from config import PasswordConfig  # type: ignore
 
 
 class PasswordManager:
@@ -116,3 +121,15 @@ class PasswordManager:
         random.shuffle(chars)
 
         return ''.join(chars)
+
+    def generate_random_password(self, length: int = 16) -> str:
+        """
+        Alias for generate_secure_password for OAuth user creation.
+
+        Args:
+            length: Password length
+
+        Returns:
+            Random password meeting strength requirements
+        """
+        return self.generate_secure_password(length)

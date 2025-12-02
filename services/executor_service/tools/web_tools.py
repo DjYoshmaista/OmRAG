@@ -4,13 +4,25 @@ Web Tools
 Handles web search and web page fetching.
 """
 
+import asyncio
 import httpx
 from typing import Dict, Any
 from .base import Tool, ToolResult
+from shared.utils.python import AsyncCircuitBreaker, CircuitOpenError
 
 
 class WebFetchTool(Tool):
     """Fetch content from a web URL."""
+
+    def __init__(self, config):
+        super().__init__(config)
+        self.breaker = AsyncCircuitBreaker(
+            failure_threshold=3,
+            recovery_timeout=20.0,
+            expected_exceptions=(httpx.HTTPError, httpx.RequestError),
+        )
+        self.retry_attempts = 3
+        self.retry_backoff_seconds = 0.2
 
     @property
     def name(self) -> str:
@@ -44,41 +56,38 @@ class WebFetchTool(Tool):
             )
 
         try:
-            async with httpx.AsyncClient(timeout=self.config.tool.web_timeout) as client:
-                response = await client.get(url)
-                response.raise_for_status()
+            response = await self._request_with_retry(url)
 
-                # Check response size
-                content_length = len(response.content)
-                max_size_bytes = self.config.tool.max_web_response_size_mb * 1024 * 1024
+            # Check response size
+            content_length = len(response.content)
+            max_size_bytes = self.config.tool.max_web_response_size_mb * 1024 * 1024
 
-                if content_length > max_size_bytes:
-                    return ToolResult(
-                        success=False,
-                        output=None,
-                        error=f"Response too large: {content_length / (1024*1024):.2f}MB"
-                    )
-
-                # Get text content
-                content = response.text
-
-                self.logger.info(
-                    "web_fetch_success",
-                    url=url,
-                    status_code=response.status_code,
-                    content_length=content_length
-                )
-
+            if content_length > max_size_bytes:
                 return ToolResult(
-                    success=True,
-                    output=content,
-                    metadata={
-                        "url": url,
-                        "status_code": response.status_code,
-                        "content_length": content_length,
-                        "content_type": response.headers.get("content-type", "")
-                    }
+                    success=False,
+                    output=None,
+                    error=f"Response too large: {content_length / (1024*1024):.2f}MB"
                 )
+
+            content = response.text
+
+            self.logger.info(
+                "web_fetch_success",
+                url=url,
+                status_code=response.status_code,
+                content_length=content_length
+            )
+
+            return ToolResult(
+                success=True,
+                output=content,
+                metadata={
+                    "url": url,
+                    "status_code": response.status_code,
+                    "content_length": content_length,
+                    "content_type": response.headers.get("content-type", "")
+                }
+            )
 
         except httpx.TimeoutException:
             return ToolResult(
@@ -92,6 +101,12 @@ class WebFetchTool(Tool):
                 output=None,
                 error=f"HTTP error {e.response.status_code}: {e.response.reason_phrase}"
             )
+        except CircuitOpenError:
+            return ToolResult(
+                success=False,
+                output=None,
+                error="Circuit open for outbound web fetch"
+            )
         except Exception as e:
             self.logger.error("web_fetch_error", url=url, error=str(e))
             return ToolResult(
@@ -99,6 +114,39 @@ class WebFetchTool(Tool):
                 output=None,
                 error=f"Fetch failed: {str(e)}"
             )
+
+    async def _request_with_retry(self, url: str) -> httpx.Response:
+        """Execute the HTTP request with retry and circuit breaker."""
+        last_error: Exception | None = None
+        for attempt in range(1, self.retry_attempts + 1):
+            try:
+                async def do_request():
+                    async with httpx.AsyncClient(timeout=self.config.tool.web_timeout) as client:
+                        resp = await client.get(url)
+                        resp.raise_for_status()
+                        return resp
+
+                return await self.breaker.call(do_request)
+            except CircuitOpenError:
+                raise
+            except Exception as exc:
+                last_error = exc
+                if attempt == self.retry_attempts:
+                    break
+                backoff = self.retry_backoff_seconds * (2 ** (attempt - 1))
+                self.logger.warning(
+                    "web_fetch_retry",
+                    attempt=attempt,
+                    max_attempts=self.retry_attempts,
+                    backoff=backoff,
+                    url=url,
+                    error=str(exc),
+                )
+                await asyncio.sleep(backoff)
+
+        if last_error:
+            raise last_error
+        raise RuntimeError("web_fetch retry loop exited without response")
 
 
 class WebSearchTool(Tool):

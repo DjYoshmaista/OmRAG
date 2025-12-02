@@ -102,11 +102,15 @@ class CodeExecuteTool(Tool):
                 'round': round,
                 'sorted': sorted,
                 # Explicitly exclude dangerous functions
-                # 'open': None,  # No file access
-                # 'exec': None,  # No exec
-                # 'eval': None,  # No eval
-                # 'compile': None,  # No compile
-                # '__import__': None,  # No imports
+                'open': None,  # No file access
+                'exec': None,  # No exec
+                'eval': None,  # No eval
+                'compile': None,  # No compile
+                '__import__': None,  # No imports
+                'input': None,  # No user input
+                'help': None,  # No help
+                'exit': None,  # No exit
+                'quit': None,  # No quit
             }
         }
 
@@ -136,6 +140,33 @@ class CodeExecuteTool(Tool):
                     "stdout_length": len(stdout),
                     "stderr_length": len(stderr)
                 }
+            )
+
+        except (SyntaxError, IndentationError) as e:
+            # Handle syntax errors separately for better error messages
+            error_msg = f"{type(e).__name__}: {str(e)}"
+            if hasattr(e, 'lineno'):
+                error_msg += f" at line {e.lineno}"
+            if hasattr(e, 'offset'):
+                error_msg += f", column {e.offset}"
+
+            self.logger.warning(
+                "code_syntax_error",
+                error=str(e),
+                error_type=type(e).__name__,
+                line=getattr(e, 'lineno', None),
+                offset=getattr(e, 'offset', None)
+            )
+
+            return ToolResult(
+                success=False,
+                output={
+                    "stdout": stdout_buffer.getvalue(),
+                    "stderr": stderr_buffer.getvalue(),
+                    "error": error_msg,
+                    "error_type": "SyntaxError"
+                },
+                error=error_msg
             )
 
         except Exception as e:

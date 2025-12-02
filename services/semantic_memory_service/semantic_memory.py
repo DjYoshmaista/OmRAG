@@ -25,7 +25,7 @@ from pymilvus import (
 )
 from sentence_transformers import SentenceTransformer
 
-from .config import ServiceConfig
+from config import ServiceConfig
 
 # Import Protocol Buffer Principle schema
 from shared.schemas.python.principle_pb2 import Principle
@@ -99,7 +99,7 @@ class SemanticMemory:
             FieldSchema(name="category", dtype=DataType.VARCHAR, max_length=256),
             FieldSchema(name="domain", dtype=DataType.VARCHAR, max_length=256),
             FieldSchema(name="confidence", dtype=DataType.FLOAT),
-            FieldSchema(name="usage_count", dtype=DataType.INT64),
+            FieldSchema(name="retrieval_count", dtype=DataType.INT64),
             FieldSchema(name="created_at", dtype=DataType.INT64),
             FieldSchema(name="serialized_principle", dtype=DataType.VARCHAR, max_length=65535),
         ]
@@ -132,11 +132,11 @@ class SemanticMemory:
             f"Domain: {principle.domain}",
         ]
 
-        if principle.conditions:
-            text_parts.append(f"Conditions: {', '.join(principle.conditions)}")
+        if principle.applicable_contexts:
+            text_parts.append(f"Contexts: {', '.join(principle.applicable_contexts)}")
 
-        if principle.actions:
-            text_parts.append(f"Actions: {', '.join(principle.actions)}")
+        if principle.tags:
+            text_parts.append(f"Tags: {', '.join(principle.tags)}")
 
         text = " | ".join(text_parts)
 
@@ -177,7 +177,7 @@ class SemanticMemory:
             "category": principle.category[:256] if principle.category else "",
             "domain": principle.domain[:256] if principle.domain else "",
             "confidence": principle.confidence,
-            "usage_count": principle.usage_count,
+            "retrieval_count": principle.retrieval_count,
             "created_at": int(principle.created_at.seconds) if principle.created_at.seconds else int(datetime.utcnow().timestamp()),
             "serialized_principle": serialized[:65535],
         }
@@ -269,7 +269,7 @@ class SemanticMemory:
             param=search_params,
             limit=min(top_k, self.config.max_top_k),
             expr=filter_expr,
-            output_fields=["id", "serialized_principle", "confidence", "usage_count"],
+            output_fields=["id", "serialized_principle", "confidence", "retrieval_count"],
         )
 
         # Process results
@@ -335,7 +335,7 @@ class SemanticMemory:
             return False
 
         # Increment usage count
-        principle.usage_count += 1
+        principle.retrieval_count += 1
 
         # Re-store (Milvus doesn't support in-place updates)
         await self.delete_principle(principle_id)

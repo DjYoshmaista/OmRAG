@@ -15,6 +15,10 @@ The Auth Service provides comprehensive user authentication, JWT token managemen
 - **Role-Based Access Control**: User roles (user, admin) for authorization
 - **Service-to-Service Auth**: Special tokens for inter-service communication
 - **Token Validation API**: Other services can validate tokens
+- **OAuth2 Login**: Google/GitHub provider support (configurable)
+- **API Keys**: Create/list/validate/revoke per-user API keys with scoped access
+- **Multi-Factor Authentication**: TOTP enrollment/verification with backup codes
+- **Rate Limiting**: Sliding-window limiter for users/API keys/services with headers
 - **Comprehensive Monitoring**: Structured logging, Prometheus metrics, actionable events
 
 ## Architecture
@@ -98,6 +102,19 @@ AUTH_ENABLE_PASSWORD_RESET=false
 AUTH_RATE_LIMIT__ENABLED=true
 AUTH_RATE_LIMIT__LOGIN_ATTEMPTS_PER_MINUTE=5
 AUTH_RATE_LIMIT__REGISTRATION_PER_HOUR=3
+
+# OAuth (see documentation/OAUTH_SETUP_GUIDE.md)
+AUTH_OAUTH__GOOGLE_ENABLED=false
+AUTH_OAUTH__GOOGLE_CLIENT_ID=
+AUTH_OAUTH__GOOGLE_CLIENT_SECRET=
+AUTH_OAUTH__GOOGLE_REDIRECT_URI=http://localhost:8013/api/v1/auth/oauth/callback/google
+AUTH_OAUTH__GOOGLE_SCOPE="openid email profile"
+
+AUTH_OAUTH__GITHUB_ENABLED=false
+AUTH_OAUTH__GITHUB_CLIENT_ID=
+AUTH_OAUTH__GITHUB_CLIENT_SECRET=
+AUTH_OAUTH__GITHUB_REDIRECT_URI=http://localhost:8013/api/v1/auth/oauth/callback/github
+AUTH_OAUTH__GITHUB_SCOPE="user:email"
 ```
 
 **IMPORTANT**: Change `AUTH_JWT__SECRET_KEY` in production to a strong random string!
@@ -633,6 +650,23 @@ See `documentation/MONITORING_GUIDE.md` for comprehensive monitoring documentati
 6. **Rate Limiting**: Protect against brute force attacks (configurable)
 7. **Service Secrets**: Store service secrets securely (environment variables, secrets manager)
 
+## Phase 9 Features
+
+- **OAuth2 Login**: `GET /api/v1/auth/oauth/{provider}` and `/api/v1/auth/oauth/callback/{provider}` (google|github). Configure credentials via `AUTH_OAUTH__*` env vars; see `documentation/OAUTH_SETUP_GUIDE.md`. Tested end-to-end in Phase 9.
+- **API Keys**:
+  - `POST /api/v1/api-keys` (auth required) to create (plain key shown once)
+  - `GET /api/v1/api-keys` / `GET /api/v1/api-keys/{key_id}` / `DELETE /api/v1/api-keys/{key_id}`
+  - `POST /api/v1/auth/validate-api-key` to validate and return user/scopes
+- **Multi-Factor Authentication (TOTP)**:
+  - `POST /api/v1/mfa/enroll` → secret + QR (base64 PNG) + backup codes
+  - `POST /api/v1/mfa/verify-enrollment` to enable MFA
+  - `POST /api/v1/mfa/verify` to verify TOTP/backup during login
+  - `GET /api/v1/mfa/status`, `DELETE /api/v1/mfa` for status/disable
+- **Rate Limiting**:
+  - Sliding-window Redis + Lua with tiers: free (60/min), premium (300/min), admin (1000/min), service (5000/min)
+  - Middleware emits `X-RateLimit-Limit`, `X-RateLimit-Remaining`, `X-RateLimit-Reset`; 429 includes `Retry-After`
+  - `POST /api/v1/internal/rate-limit` for internal checks (user_id/api_key_id/service_name)
+
 ## Integration with Other Services
 
 ### Protecting Service Endpoints
@@ -762,9 +796,10 @@ Adjust requirements via environment variables.
 
 - [ ] Email verification for registration
 - [ ] Password reset via email
-- [ ] Two-factor authentication (2FA)
-- [ ] OAuth2/OIDC provider support
-- [ ] API keys for programmatic access
+- [ ] Session management
+- [ ] Account lockout after failed attempts
+- [ ] Password history
+- [ ] Audit log
 - [ ] Session management
 - [ ] Account lockout after failed attempts
 - [ ] Password history

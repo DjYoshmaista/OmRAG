@@ -4,6 +4,14 @@
 **Last Updated:** 2025-11-11
 **Status:** Early Development Phase
 
+> **Note**: For current project status, test results, and immediate priorities, see [PROJECT_STATE.md](../PROJECT_STATE.md)
+
+**Quick Links**:
+- [Current System State](../CURRENT_STATE.md) - Test results, service health
+- [Critical Errors](../CRITICAL_ERRORS.md) - Priority-ordered fixes
+- [Integration Guide](../INTEGRATION_GUIDE.md) - Build, test, deploy commands
+- [Development Roadmap](../DEVELOPMENT_ROADMAP.md) - Future plans
+
 ---
 
 ## Table of Contents
@@ -53,6 +61,23 @@ Omega-RAG is being built as a **universal RAG framework** that can handle any re
 ---
 
 ## System Architecture
+
+### Hybrid Language Strategy
+
+**Zig** (`shared/zig_libs/src/`):
+- Mathematical operations requiring maximum performance
+- Vector operations: dot product, norms, cosine similarity, batch operations
+- Distance metrics: Euclidean, Manhattan, Cosine, Hamming, and 8+ more
+- Similarity metrics: Cosine, Pearson, Jaccard, Dice, and 6+ kernel functions
+- Matrix operations: multiplication, transpose, determinant, trace
+- Data structures: RingBuffer for efficient buffering
+
+**Python** (`shared/utils/python/`, `shared/schemas/python/`):
+- ML/AI integration (PyTorch, transformers)
+- Service orchestration and API endpoints
+- Connection pooling with circuit breaker pattern
+- Protocol Buffer helper utilities
+
 
 ### High-Level Architecture
 
@@ -1065,19 +1090,16 @@ omega-rag/
     └── load/
 ```
 
-### Key Files Reference
+## Technology Stack
 
-| File | Description | Status |
-|------|-------------|--------|
-| `shared/zig_libs/src/root.zig` | Zig library entry point | ✅ Complete |
-| `shared/zig_libs/src/math/vector_ops.zig` | Vector operations | ✅ Complete |
-| `shared/zig_libs/src/math/distance.zig` | Distance metrics | ✅ Complete |
-| `shared/zig_libs/src/math/similarity.zig` | Similarity metrics | ✅ Complete |
-| `shared/zig_libs/src/math/matrix_ops.zig` | Matrix operations | ✅ Complete |
-| `shared/schemas/episode.proto` | Episode protocol buffer | ✅ Complete |
-| `shared/utils/python/connection_pool.py` | Connection pool manager | ✅ Complete |
-| `shared/schemas/python/filter_helpers.py` | Filter helper functions | ✅ Complete |
-| `TODO.md` | Comprehensive task list | ✅ Complete |
+- **Languages**: Zig (performance), Python 3.11+ (ML/orchestration)
+- **Vector DB**: Milvus for embeddings and similarity search
+- **Cache**: Redis for working memory and caching
+- **Serialization**: Protocol Buffers (cross-language)
+- **ML Framework**: PyTorch, Transformers, ONNX Runtime
+- **Orchestration**: Kubernetes, Docker, Terraform, Helm
+- **Monitoring**: Prometheus, Grafana, Jaeger, Loki
+
 
 ### Technology Version Requirements
 

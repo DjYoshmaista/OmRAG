@@ -1,5 +1,5 @@
 # Prometheus Configuration for O-RAG
-# Scrapes metrics from all 12 services and infrastructure components
+# Scrapes metrics from all 17 services and infrastructure components
 
 global:
   scrape_interval: 15s
@@ -136,6 +136,38 @@ scrape_configs:
         labels:
           service: 'auth-service'
           tier: 'security'
+    metrics_path: '/metrics'
+
+  - job_name: 'llm-config-service'
+    static_configs:
+      - targets: ['llm-config-service:8014']
+        labels:
+          service: 'llm-config'
+          tier: 'infrastructure'
+    metrics_path: '/metrics'
+
+  - job_name: 'training-service'
+    static_configs:
+      - targets: ['training-service:8015']
+        labels:
+          service: 'training-service'
+          tier: 'intelligence'
+    metrics_path: '/metrics'
+
+  - job_name: 'knowledge-base-service'
+    static_configs:
+      - targets: ['knowledge-base-service:8016']
+        labels:
+          service: 'knowledge-base'
+          tier: 'intelligence'
+    metrics_path: '/metrics'
+
+  - job_name: 'agent-management-service'
+    static_configs:
+      - targets: ['agent-management-service:8017']
+        labels:
+          service: 'agent-management'
+          tier: 'orchestration'
     metrics_path: '/metrics'
 
   - job_name: 'monitoring-aggregator'

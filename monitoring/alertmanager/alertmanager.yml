@@ -77,14 +77,15 @@ receivers:
           <p><strong>Description:</strong> {{ .CommonAnnotations.description }}</p>
 
     # Slack for critical alerts (configure webhook_url)
-    slack_configs:
-      - api_url: 'YOUR_SLACK_WEBHOOK_URL_HERE'
-        channel: '#orag-critical-alerts'
-        title: 'Critical Alert: {{ .GroupLabels.alertname }}'
-        text: |
-          Service: {{ .GroupLabels.service }}
-          {{ .CommonAnnotations.description }}
-        send_resolved: true
+    # DISABLED: Configure with valid Slack webhook URL to enable
+    # slack_configs:
+    #   - api_url: 'YOUR_SLACK_WEBHOOK_URL_HERE'
+    #     channel: '#orag-critical-alerts'
+    #     title: 'Critical Alert: {{ .GroupLabels.alertname }}'
+    #     text: |
+    #       Service: {{ .GroupLabels.service }}
+    #       {{ .CommonAnnotations.description }}
+    #     send_resolved: true
 
     # Webhook for critical alerts
     webhook_configs:
@@ -99,12 +100,13 @@ receivers:
           Subject: '[WARNING] O-RAG Alert: {{ .GroupLabels.alertname }}'
 
     # Slack for warnings
-    slack_configs:
-      - api_url: 'YOUR_SLACK_WEBHOOK_URL_HERE'
-        channel: '#orag-warnings'
-        title: 'Warning: {{ .GroupLabels.alertname }}'
-        text: '{{ .CommonAnnotations.summary }}'
-        send_resolved: true
+    # DISABLED: Configure with valid Slack webhook URL to enable
+    # slack_configs:
+    #   - api_url: 'YOUR_SLACK_WEBHOOK_URL_HERE'
+    #     channel: '#orag-warnings'
+    #     title: 'Warning: {{ .GroupLabels.alertname }}'
+    #     text: '{{ .CommonAnnotations.summary }}'
+    #     send_resolved: true
 
   - name: 'info-alerts'
     # Webhook for info alerts (daily digest)

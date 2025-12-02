@@ -5,7 +5,6 @@ pymilvus>=2.3.0
 
 # Async support
 aiohttp
-asyncio
 
 # Protocol Buffers
 protobuf>=4.24.0

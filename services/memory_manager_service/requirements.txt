@@ -7,7 +7,6 @@ gymnasium>=0.29.0
 
 # Async support
 aiohttp
-asyncio
 
 # Configuration
 python-dotenv>=1.0.0
