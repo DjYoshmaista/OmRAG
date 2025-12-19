@@ -7,7 +7,7 @@ Provides middleware and decorators for protecting endpoints with JWT authenticat
 import httpx
 from aiohttp import web
 from functools import wraps
-from typing import Optional, List, Callable
+from typing import Optional, List, Callable, Set
 import os
 
 
@@ -18,17 +18,27 @@ class AuthMiddleware:
     Validates JWT tokens by calling the Auth Service.
     """
 
-    def __init__(self, auth_service_url: Optional[str] = None):
+    def __init__(
+        self,
+        auth_service_url: Optional[str] = None,
+        *,
+        enabled: bool = True,
+        bypass_endpoints: Optional[Set[str]] = None,
+    ):
         """
         Initialize auth middleware.
 
         Args:
             auth_service_url: URL of Auth Service (defaults to environment variable)
+            enabled: Whether authentication is enforced
+            bypass_endpoints: Paths that never require auth (e.g., /health, /metrics)
         """
         self.auth_service_url = auth_service_url or os.getenv(
             "AUTH_SERVICE_URL",
             "http://auth-service:8013"
         )
+        self.enabled = enabled
+        self.bypass_endpoints = bypass_endpoints or {"/health", "/metrics"}
 
     async def validate_token(self, token: str) -> Optional[dict]:
         """
@@ -69,8 +79,30 @@ class AuthMiddleware:
         Checks for Authorization header and validates token.
         Public endpoints can skip auth by setting request.skip_auth = True.
         """
+        # Skip if auth is disabled
+        if not self.enabled:
+            return await handler(request)
+
+        # Skip well-known public endpoints
+        if request.path in self.bypass_endpoints:
+            return await handler(request)
+
         # Allow public endpoints
         if hasattr(handler, 'skip_auth') and handler.skip_auth:
+            return await handler(request)
+
+        # If a previous middleware already authenticated the request, accept it.
+        # This enables "JWT or API key" patterns and service-to-service auth.
+        if request.get("user") or request.get("api_key_user") or request.get("service"):
+            # Normalize common fields for downstream handlers.
+            principal = request.get("user") or request.get("api_key_user") or request.get("service")
+            if isinstance(principal, dict):
+                if "user_id" in principal and "user_id" not in request:
+                    request["user_id"] = principal.get("user_id")
+                if "username" in principal and "username" not in request:
+                    request["username"] = principal.get("username")
+                if "roles" in principal and "roles" not in request:
+                    request["roles"] = principal.get("roles")
             return await handler(request)
 
         # Check for Authorization header
@@ -93,6 +125,7 @@ class AuthMiddleware:
 
         # Attach user info to request
         request['auth'] = user_info
+        request['user'] = user_info  # canonical alias expected by other middleware
         request['user_id'] = user_info['user_id']
         request['username'] = user_info['username']
         request['roles'] = user_info['roles']
@@ -185,7 +218,7 @@ def get_current_user(request: web.Request) -> Optional[dict]:
             print(f"Username: {user['username']}")
             print(f"Roles: {user['roles']}")
     """
-    return request.get('auth')
+    return request.get('user') or request.get('auth') or request.get('api_key_user')
 
 
 def has_role(request: web.Request, role: str) -> bool:

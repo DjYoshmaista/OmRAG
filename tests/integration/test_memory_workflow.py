@@ -28,6 +28,10 @@ async def test_working_memory_basic_operations(http_client, service_url, clean_t
         }
     )
     assert response.status_code == 200
+    # Rate limiting middleware should emit standard headers for authenticated requests
+    assert "X-RateLimit-Limit" in response.headers
+    assert "X-RateLimit-Remaining" in response.headers
+    assert "X-RateLimit-Reset" in response.headers
     data = response.json()
     assert data["success"] is True
 
@@ -53,6 +57,35 @@ async def test_working_memory_basic_operations(http_client, service_url, clean_t
     )
     assert response.status_code == 200
 
+
+@pytest.mark.asyncio
+@pytest.mark.slow
+async def test_working_memory_rate_limit_exceeded(http_client, service_url):
+    """Verify per-user rate limiting returns 429 + Retry-After."""
+    session_id = "rate_limit_session"
+    key = "rate_limit_key"
+
+    # Ensure key exists
+    set_resp = await http_client.post(
+        f"{service_url['working_memory']}/set",
+        json={"session_id": session_id, "key": key, "value": {"ok": True}, "ttl": 300},
+    )
+    assert set_resp.status_code == 200
+
+    blocked = False
+    for _ in range(75):
+        resp = await http_client.post(
+            f"{service_url['working_memory']}/get",
+            json={"session_id": session_id, "key": key},
+        )
+        if resp.status_code == 429:
+            blocked = True
+            assert "Retry-After" in resp.headers
+            assert resp.headers.get("X-RateLimit-Remaining") == "0"
+            break
+        assert resp.status_code == 200
+
+    assert blocked is True
 
 @pytest.mark.asyncio
 async def test_episodic_memory_episode_storage(

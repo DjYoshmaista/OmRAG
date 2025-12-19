@@ -100,7 +100,7 @@ class OAuthProviderConfig(BaseSettings):
     google_client_id: str = Field(default="", description="Google OAuth client ID")
     google_client_secret: str = Field(default="", description="Google OAuth client secret")
     google_redirect_uri: str = Field(
-        default="http://localhost:8013/auth/oauth/callback/google",
+        default="http://localhost:8013/api/v1/auth/oauth/callback/google",
         description="Google OAuth redirect URI"
     )
     google_scope: str = Field(
@@ -113,7 +113,7 @@ class OAuthProviderConfig(BaseSettings):
     github_client_id: str = Field(default="", description="GitHub OAuth client ID")
     github_client_secret: str = Field(default="", description="GitHub OAuth client secret")
     github_redirect_uri: str = Field(
-        default="http://localhost:8013/auth/oauth/callback/github",
+        default="http://localhost:8013/api/v1/auth/oauth/callback/github",
         description="GitHub OAuth redirect URI"
     )
     github_scope: str = Field(

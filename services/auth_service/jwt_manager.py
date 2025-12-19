@@ -3,7 +3,11 @@ JWT token generation and validation.
 
 Handles access tokens, refresh tokens, and token blacklisting.
 """
-import jwt
+import base64
+import hashlib
+import hmac
+import json
+import jwt as _jwt
 import uuid
 from datetime import datetime, timedelta, timezone
 from typing import Optional, Dict, Any
@@ -25,6 +29,102 @@ except ModuleNotFoundError:
 from shared.utils.python import get_logger
 
 logger = get_logger(__name__)
+
+_HAS_PYJWT = hasattr(_jwt, "encode") and hasattr(_jwt, "decode")
+
+
+if _HAS_PYJWT:
+    InvalidTokenError = _jwt.InvalidTokenError  # type: ignore[attr-defined]
+    ExpiredSignatureError = _jwt.ExpiredSignatureError  # type: ignore[attr-defined]
+else:
+    class InvalidTokenError(Exception):
+        """Raised when a JWT is malformed or fails verification."""
+
+    class ExpiredSignatureError(InvalidTokenError):
+        """Raised when a JWT is expired."""
+
+
+def _b64url_encode(data: bytes) -> str:
+    return base64.urlsafe_b64encode(data).rstrip(b"=").decode("ascii")
+
+
+def _b64url_decode(data: str) -> bytes:
+    padding = "=" * (-len(data) % 4)
+    return base64.urlsafe_b64decode((data + padding).encode("ascii"))
+
+
+def _fallback_encode(payload: Dict[str, Any], secret: str, algorithm: str) -> str:
+    if algorithm != "HS256":
+        raise ValueError(f"Unsupported JWT algorithm for fallback encoder: {algorithm}")
+
+    header = {"alg": algorithm, "typ": "JWT"}
+    header_b64 = _b64url_encode(json.dumps(header, separators=(",", ":"), sort_keys=True).encode("utf-8"))
+    payload_b64 = _b64url_encode(json.dumps(payload, separators=(",", ":"), sort_keys=True).encode("utf-8"))
+    signing_input = f"{header_b64}.{payload_b64}".encode("ascii")
+    signature = hmac.new(secret.encode("utf-8"), signing_input, hashlib.sha256).digest()
+    signature_b64 = _b64url_encode(signature)
+    return f"{header_b64}.{payload_b64}.{signature_b64}"
+
+
+def _fallback_decode(
+    token: str,
+    secret: str,
+    algorithms: list[str],
+    options: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    options = options or {}
+    verify_exp = options.get("verify_exp", True)
+
+    parts = token.split(".")
+    if len(parts) != 3:
+        raise InvalidTokenError("Invalid token format")
+
+    header_b64, payload_b64, signature_b64 = parts
+    try:
+        header = json.loads(_b64url_decode(header_b64).decode("utf-8"))
+        payload = json.loads(_b64url_decode(payload_b64).decode("utf-8"))
+    except Exception as exc:
+        raise InvalidTokenError("Invalid token encoding") from exc
+
+    alg = header.get("alg")
+    if not alg or alg not in algorithms:
+        raise InvalidTokenError("Disallowed token algorithm")
+    if alg != "HS256":
+        raise InvalidTokenError("Unsupported token algorithm")
+
+    signing_input = f"{header_b64}.{payload_b64}".encode("ascii")
+    expected_sig = hmac.new(secret.encode("utf-8"), signing_input, hashlib.sha256).digest()
+    actual_sig = _b64url_decode(signature_b64)
+    if not hmac.compare_digest(expected_sig, actual_sig):
+        raise InvalidTokenError("Invalid token signature")
+
+    if verify_exp:
+        exp = payload.get("exp")
+        if isinstance(exp, (int, float)):
+            now = int(datetime.now(timezone.utc).timestamp())
+            if now >= int(exp):
+                raise ExpiredSignatureError("Token expired")
+
+    return payload
+
+
+def jwt_encode(payload: Dict[str, Any], secret: str, algorithm: str) -> str:
+    if _HAS_PYJWT:
+        return _jwt.encode(payload, secret, algorithm=algorithm)
+    return _fallback_encode(payload, secret, algorithm)
+
+
+def jwt_decode(
+    token: str,
+    secret: str,
+    algorithms: list[str],
+    *,
+    options: Optional[Dict[str, Any]] = None,
+) -> Dict[str, Any]:
+    if _HAS_PYJWT:
+        return _jwt.decode(token, secret, algorithms=algorithms, options=options)
+    return _fallback_decode(token, secret, algorithms, options=options)
+
 
 class JWTManager:
     """Manages JWT token creation and validation."""
@@ -78,7 +178,7 @@ class JWTManager:
         }
 
         try:
-            token = jwt.encode(
+            token = jwt_encode(
                 payload,
                 self.config.secret_key,
                 algorithm=self.config.algorithm
@@ -131,7 +231,7 @@ class JWTManager:
         }
 
         try:
-            token = jwt.encode(
+            token = jwt_encode(
                 payload,
                 self.config.secret_key,
                 algorithm=self.config.algorithm
@@ -188,10 +288,10 @@ class JWTManager:
             TokenPayload if valid, None otherwise
         """
         try:
-            payload = jwt.decode(
+            payload = jwt_decode(
                 token,
                 self.config.secret_key,
-                algorithms=[self.config.algorithm]
+                algorithms=[self.config.algorithm],
             )
 
             # Check if token is blacklisted
@@ -218,11 +318,11 @@ class JWTManager:
 
             return TokenPayload(**payload)
 
-        except jwt.ExpiredSignatureError:
+        except ExpiredSignatureError:
             logger.debug("token_verification_failed_expired",
                         expected_type=expected_type)
             return None
-        except jwt.InvalidTokenError as e:
+        except InvalidTokenError as e:
             logger.warning("token_verification_failed_invalid",
                         error=str(e),
                         expected_type=expected_type)
@@ -249,7 +349,7 @@ class JWTManager:
             return False
 
         try:
-            payload = jwt.decode(
+            payload = jwt_decode(
                 token,
                 self.config.secret_key,
                 algorithms=[self.config.algorithm],
@@ -344,7 +444,7 @@ class JWTManager:
             "token_type": "service"
         }
 
-        token = jwt.encode(
+        token = jwt_encode(
             payload,
             self.config.secret_key,
             algorithm=self.config.algorithm
@@ -363,7 +463,7 @@ class JWTManager:
             Token payload if valid, None otherwise
         """
         try:
-            payload = jwt.decode(
+            payload = jwt_decode(
                 token,
                 self.config.secret_key,
                 algorithms=[self.config.algorithm]
@@ -374,9 +474,9 @@ class JWTManager:
 
             return payload
 
-        except jwt.ExpiredSignatureError:
+        except ExpiredSignatureError:
             return None
-        except jwt.InvalidTokenError:
+        except InvalidTokenError:
             return None
         except Exception:
             return None

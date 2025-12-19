@@ -8,6 +8,7 @@ import asyncio
 import logging
 from typing import List, Optional, Dict, Any
 import time
+import os
 
 from aiohttp import web
 import numpy as np
@@ -31,6 +32,9 @@ from shared.utils.python import (
     DB_OPERATIONS_TOTAL,
     DB_OPERATION_DURATION_SECONDS,
     MEMORY_RETRIEVAL_RESULTS,
+    AuthMiddleware,
+    APIKeyAuth,
+    RateLimitMiddleware,
 )
 
 # Configure structured logging
@@ -54,7 +58,24 @@ class VectorStoreService:
     def __init__(self):
         self.config = load_config()
         self.vector_store = VectorStore(self.config.milvus)
-        self.app = web.Application()
+        auth_service_url = os.getenv("AUTH_SERVICE_URL", "http://auth-service:8013")
+        auth_enabled = os.getenv("ORAG_AUTH_ENABLED", "true").lower() == "true"
+        api_key_enabled = os.getenv("ORAG_API_KEY_AUTH_ENABLED", "true").lower() == "true"
+        rate_limit_enabled = os.getenv("ORAG_RATE_LIMIT_ENABLED", "true").lower() == "true"
+
+        api_key_auth = APIKeyAuth(auth_service_url, enabled=api_key_enabled)
+        auth_middleware = AuthMiddleware(auth_service_url=auth_service_url, enabled=auth_enabled)
+        rate_limit_middleware = RateLimitMiddleware(auth_service_url, enabled=rate_limit_enabled)
+
+        self.app = web.Application(
+            middlewares=[
+                api_key_auth.middleware,
+                auth_middleware.middleware,
+                rate_limit_middleware.middleware,
+            ]
+        )
+        self.app["api_key_auth"] = api_key_auth
+        self.app["rate_limit_middleware"] = rate_limit_middleware
         self._setup_routes()
 
     def _setup_routes(self):

@@ -16,9 +16,9 @@ SEMANTIC_MEMORY_URL = "http://localhost:8005"
 
 
 @pytest.mark.asyncio
-async def test_meta_planner_health():
+async def test_meta_planner_health(auth_headers):
     """Test Meta-Planner service health check."""
-    async with httpx.AsyncClient() as client:
+    async with httpx.AsyncClient(headers=auth_headers) as client:
         response = await client.get(f"{META_PLANNER_URL}/health")
         assert response.status_code == 200
 
@@ -31,9 +31,9 @@ async def test_meta_planner_health():
 
 
 @pytest.mark.asyncio
-async def test_get_config():
+async def test_get_config(auth_headers):
     """Test retrieving Meta-Planner configuration."""
-    async with httpx.AsyncClient() as client:
+    async with httpx.AsyncClient(headers=auth_headers) as client:
         response = await client.get(f"{META_PLANNER_URL}/config")
         assert response.status_code == 200
 
@@ -52,9 +52,9 @@ async def test_get_config():
 
 
 @pytest.mark.asyncio
-async def test_create_basic_plan():
+async def test_create_basic_plan(auth_headers):
     """Test creating a basic execution plan."""
-    async with httpx.AsyncClient(timeout=60.0) as client:
+    async with httpx.AsyncClient(timeout=60.0, headers=auth_headers) as client:
         response = await client.post(
             f"{META_PLANNER_URL}/plan",
             json={
@@ -97,11 +97,11 @@ async def test_create_basic_plan():
 
 
 @pytest.mark.asyncio
-async def test_create_plan_with_memory_context():
+async def test_create_plan_with_memory_context(auth_headers):
     """Test plan creation with retrieved episodes and principles."""
 
     # First, create an episode to retrieve
-    async with httpx.AsyncClient(timeout=60.0) as client:
+    async with httpx.AsyncClient(timeout=60.0, headers=auth_headers) as client:
         # Store a successful episode
         episode_response = await client.post(
             f"{EPISODIC_MEMORY_URL}/episodes",
@@ -149,9 +149,9 @@ async def test_create_plan_with_memory_context():
 
 
 @pytest.mark.asyncio
-async def test_validate_plan():
+async def test_validate_plan(auth_headers):
     """Test plan validation."""
-    async with httpx.AsyncClient() as client:
+    async with httpx.AsyncClient(headers=auth_headers) as client:
         # Valid plan
         valid_plan = {
             "strategy": "Step by step approach",
@@ -188,9 +188,9 @@ async def test_validate_plan():
 
 
 @pytest.mark.asyncio
-async def test_validate_invalid_plan():
+async def test_validate_invalid_plan(auth_headers):
     """Test validation of invalid plan."""
-    async with httpx.AsyncClient() as client:
+    async with httpx.AsyncClient(headers=auth_headers) as client:
         # Invalid plan (low confidence, missing fields)
         invalid_plan = {
             "strategy": "Do something",
@@ -221,9 +221,9 @@ async def test_validate_invalid_plan():
 
 
 @pytest.mark.asyncio
-async def test_refine_plan():
+async def test_refine_plan(auth_headers):
     """Test plan refinement based on feedback."""
-    async with httpx.AsyncClient(timeout=60.0) as client:
+    async with httpx.AsyncClient(timeout=60.0, headers=auth_headers) as client:
         original_plan = {
             "strategy": "Debug the error",
             "subtasks": [
@@ -265,12 +265,12 @@ async def test_refine_plan():
 
 
 @pytest.mark.asyncio
-async def test_plan_grounding_max_subtasks():
+async def test_plan_grounding_max_subtasks(auth_headers):
     """Test that plan grounding enforces max subtasks limit."""
     # This test would require creating a plan that exceeds max subtasks
     # Since we can't control LLM output precisely, we test validation instead
 
-    async with httpx.AsyncClient() as client:
+    async with httpx.AsyncClient(headers=auth_headers) as client:
         # Create a plan with many subtasks
         many_subtasks = [
             {
@@ -309,9 +309,9 @@ async def test_plan_grounding_max_subtasks():
 
 
 @pytest.mark.asyncio
-async def test_create_plan_missing_problem():
+async def test_create_plan_missing_problem(auth_headers):
     """Test error handling when problem is missing."""
-    async with httpx.AsyncClient() as client:
+    async with httpx.AsyncClient(headers=auth_headers) as client:
         response = await client.post(
             f"{META_PLANNER_URL}/plan",
             json={
@@ -327,9 +327,9 @@ async def test_create_plan_missing_problem():
 
 
 @pytest.mark.asyncio
-async def test_validate_plan_missing_plan():
+async def test_validate_plan_missing_plan(auth_headers):
     """Test error handling when plan is missing."""
-    async with httpx.AsyncClient() as client:
+    async with httpx.AsyncClient(headers=auth_headers) as client:
         response = await client.post(
             f"{META_PLANNER_URL}/plan/validate",
             json={
@@ -344,10 +344,10 @@ async def test_validate_plan_missing_plan():
 
 
 @pytest.mark.asyncio
-async def test_end_to_end_plan_execution_workflow():
+async def test_end_to_end_plan_execution_workflow(auth_headers):
     """Test complete workflow: create plan → validate → (simulated execution) → refine."""
 
-    async with httpx.AsyncClient(timeout=60.0) as client:
+    async with httpx.AsyncClient(timeout=60.0, headers=auth_headers) as client:
         # Step 1: Create initial plan
         problem = "Implement user authentication with JWT tokens"
 
@@ -403,10 +403,10 @@ async def test_end_to_end_plan_execution_workflow():
 
 
 @pytest.mark.asyncio
-async def test_plan_with_principle_retrieval():
+async def test_plan_with_principle_retrieval(auth_headers):
     """Test plan creation retrieves and uses principles."""
 
-    async with httpx.AsyncClient(timeout=60.0) as client:
+    async with httpx.AsyncClient(timeout=60.0, headers=auth_headers) as client:
         # First, create a principle
         principle_response = await client.post(
             f"{SEMANTIC_MEMORY_URL}/principles",

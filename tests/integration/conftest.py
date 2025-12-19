@@ -14,6 +14,7 @@ from typing import Dict, Any
 
 # Service URLs
 SERVICE_URLS = {
+    "auth": "http://localhost:8013",
     "working_memory": "http://localhost:8003",
     "episodic_memory": "http://localhost:8004",
     "semantic_memory": "http://localhost:8005",
@@ -37,9 +38,43 @@ SERVICE_URLS = {
 
 
 @pytest_asyncio.fixture
-async def http_client():
-    """Async HTTP client for making requests to services."""
+async def auth_headers():
+    """Authorization headers for integration tests.
+
+    Skips tests if the auth service isn't available.
+    """
     async with httpx.AsyncClient(timeout=30.0) as client:
+        try:
+            health = await client.get(f"{SERVICE_URLS['auth']}/health", timeout=5.0)
+        except httpx.RequestError:
+            pytest.skip("auth service is not running on http://localhost:8013")
+        if health.status_code != 200:
+            pytest.skip("auth service is not healthy on http://localhost:8013")
+
+        timestamp = str(int(time.time() * 1000000))
+        register = await client.post(
+            f"{SERVICE_URLS['auth']}/api/v1/auth/register",
+            json={
+                "username": f"int_user_{timestamp}",
+                "email": f"int_{timestamp}@example.com",
+                "password": "SecurePass123!",
+            },
+            timeout=10.0,
+        )
+        if register.status_code != 201:
+            pytest.skip(f"failed to register integration test user: {register.status_code} {register.text}")
+
+        token = register.json()["tokens"]["access_token"]
+        return {"Authorization": f"Bearer {token}"}
+
+
+@pytest_asyncio.fixture
+async def http_client(auth_headers):
+    """Async HTTP client for making requests to services.
+
+    Uses an authenticated user token by default so tests can hit protected endpoints.
+    """
+    async with httpx.AsyncClient(timeout=30.0, headers=auth_headers) as client:
         yield client
 
 

@@ -67,7 +67,8 @@ class PlanExecutor:
         self,
         plan: Dict[str, Any],
         session_id: Optional[str] = None,
-        metadata: Optional[Dict[str, Any]] = None
+        metadata: Optional[Dict[str, Any]] = None,
+        auth_header: Optional[str] = None,
     ) -> ExecutionResult:
         """
         Execute a plan.
@@ -167,7 +168,7 @@ class PlanExecutor:
 
         # Store trajectory in Episodic Memory if enabled
         if self.config.execution.store_trajectories:
-            await self._store_trajectory(result, plan)
+            await self._store_trajectory(result, plan, auth_header=auth_header)
 
         return result
 
@@ -279,7 +280,9 @@ class PlanExecutor:
     async def _store_trajectory(
         self,
         result: ExecutionResult,
-        plan: Dict[str, Any]
+        plan: Dict[str, Any],
+        *,
+        auth_header: Optional[str] = None,
     ):
         """Store execution trajectory in Episodic Memory."""
 
@@ -369,7 +372,8 @@ class PlanExecutor:
             # Store in Episodic Memory
             url = f"{self.config.memory.episodic_memory_url}/episodes"
 
-            response = await self.client.post(url, json=episode_data)
+            headers = {"Authorization": auth_header} if auth_header else None
+            response = await self.client.post(url, json=episode_data, headers=headers)
             response.raise_for_status()
 
             episode_id = response.json().get("episode_id")

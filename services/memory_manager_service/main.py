@@ -34,6 +34,9 @@ from shared.utils.python import (
     HTTP_REQUESTS_IN_PROGRESS,
     AsyncCircuitBreaker,
     CircuitOpenError,
+    AuthMiddleware,
+    APIKeyAuth,
+    RateLimitMiddleware,
 )
 from rl_agent import RLMemoryAgent
 
@@ -131,7 +134,25 @@ class MemoryManagerService:
         self.retry_backoff_seconds = 0.2
 
         # Setup aiohttp application
-        self.app = web.Application(middlewares=[metrics_middleware])
+        auth_service_url = os.getenv("AUTH_SERVICE_URL", "http://auth-service:8013")
+        auth_enabled = os.getenv("ORAG_AUTH_ENABLED", "true").lower() == "true"
+        api_key_enabled = os.getenv("ORAG_API_KEY_AUTH_ENABLED", "true").lower() == "true"
+        rate_limit_enabled = os.getenv("ORAG_RATE_LIMIT_ENABLED", "true").lower() == "true"
+
+        api_key_auth = APIKeyAuth(auth_service_url, enabled=api_key_enabled)
+        auth_middleware = AuthMiddleware(auth_service_url=auth_service_url, enabled=auth_enabled)
+        rate_limit_middleware = RateLimitMiddleware(auth_service_url, enabled=rate_limit_enabled)
+
+        self.app = web.Application(
+            middlewares=[
+                metrics_middleware,
+                api_key_auth.middleware,
+                auth_middleware.middleware,
+                rate_limit_middleware.middleware,
+            ]
+        )
+        self.app["api_key_auth"] = api_key_auth
+        self.app["rate_limit_middleware"] = rate_limit_middleware
         self._setup_routes()
         self._setup_cleanup()
 

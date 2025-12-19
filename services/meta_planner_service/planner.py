@@ -107,7 +107,8 @@ class MemoryRetriever:
         self,
         query: str,
         top_k: int = 5,
-        filter_params: Optional[Dict[str, Any]] = None
+        filter_params: Optional[Dict[str, Any]] = None,
+        auth_header: Optional[str] = None,
     ) -> List[Dict[str, Any]]:
         """Retrieve similar episodes from Episodic Memory."""
         try:
@@ -121,7 +122,11 @@ class MemoryRetriever:
             if filter_params:
                 request_data["filter"] = filter_params
 
-            response = await self._request("POST", url, json=request_data)
+            request_kwargs: Dict[str, Any] = {"json": request_data}
+            if auth_header:
+                request_kwargs["headers"] = {"Authorization": auth_header}
+
+            response = await self._request("POST", url, **request_kwargs)
             response.raise_for_status()
 
             data = response.json()
@@ -163,7 +168,8 @@ class MemoryRetriever:
         self,
         query: str,
         top_k: int = 3,
-        filter_params: Optional[Dict[str, Any]] = None
+        filter_params: Optional[Dict[str, Any]] = None,
+        auth_header: Optional[str] = None,
     ) -> List[Dict[str, Any]]:
         """Retrieve relevant principles from Semantic Memory."""
         try:
@@ -177,7 +183,11 @@ class MemoryRetriever:
             if filter_params:
                 request_data["filter"] = filter_params
 
-            response = await self._request("POST", url, json=request_data)
+            request_kwargs: Dict[str, Any] = {"json": request_data}
+            if auth_header:
+                request_kwargs["headers"] = {"Authorization": auth_header}
+
+            response = await self._request("POST", url, **request_kwargs)
             response.raise_for_status()
 
             data = response.json()
@@ -229,7 +239,8 @@ class MemoryRetriever:
         self,
         query: str,
         documents: List[Dict[str, Any]],
-        algorithm: str = "hybrid"
+        algorithm: str = "hybrid",
+        auth_header: Optional[str] = None,
     ) -> List[Dict[str, Any]]:
         """Rank results using Distillation Service."""
         if not self.config.planning.use_distillation:
@@ -238,6 +249,7 @@ class MemoryRetriever:
         try:
             url = f"{self.config.memory.distillation_url}/rank"
 
+            headers = {"Authorization": auth_header} if auth_header else None
             response = await self.client.post(
                 url,
                 json={
@@ -245,7 +257,8 @@ class MemoryRetriever:
                     "documents": documents,
                     "algorithm": algorithm,
                     "rerank": True
-                }
+                },
+                headers=headers,
             )
             response.raise_for_status()
 
@@ -610,7 +623,8 @@ class MetaPlanner:
         problem: str,
         domain: Optional[str] = None,
         category: Optional[str] = None,
-        metadata: Optional[Dict[str, Any]] = None
+        metadata: Optional[Dict[str, Any]] = None,
+        auth_header: Optional[str] = None,
     ) -> Plan:
         """Create execution plan for a problem."""
 
@@ -633,7 +647,8 @@ class MetaPlanner:
             episodes = await self.retriever.retrieve_episodes(
                 query=problem,
                 top_k=self.config.planning.episodes_top_k,
-                filter_params=filter_params if filter_params else None
+                filter_params=filter_params if filter_params else None,
+                auth_header=auth_header,
             )
 
         # Step 2: Retrieve relevant principles
@@ -648,7 +663,8 @@ class MetaPlanner:
             principles = await self.retriever.retrieve_principles(
                 query=problem,
                 top_k=self.config.planning.principles_top_k,
-                filter_params=filter_params if filter_params else None
+                filter_params=filter_params if filter_params else None,
+                auth_header=auth_header,
             )
 
         # Step 3: Rank retrieved context (optional)
@@ -656,7 +672,8 @@ class MetaPlanner:
             episodes = await self.retriever.rank_results(
                 query=problem,
                 documents=episodes,
-                algorithm="hybrid"
+                algorithm="hybrid",
+                auth_header=auth_header,
             )
 
         # Step 4: Generate plan using LLM

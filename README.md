@@ -459,8 +459,8 @@ O-RAG has extensive technical documentation:
 
 ## Current Status
 
-**Phase:** 9/22 In Progress (Advanced Authentication)
-**Progress:** Phase 9 ~61% complete; Phase 8 baseline fully stable
+**Phase:** 10/22 In Progress (Production Hardening)
+**Progress:** ~48% complete; Phase 9 complete; Phase 10 underway
 
 ### Completed
 
@@ -480,7 +480,8 @@ O-RAG has extensive technical documentation:
 
 ✅ **Phase 9 Complete:** OAuth, API keys, MFA, rate limiting implemented and tested
 ✅ **Docs:** OAuth setup guide + status updates (README, PROJECT_STATE, auth README)
-🚧 **Runtime Checks:** Re-run integration suite against live `docker-compose` stack after Phase 9 changes
+🚧 **Phase 10 Hardening:** Broaden retry/circuit breaker coverage; validate resilience under partial outages
+🚧 **Runtime Checks:** Re-run integration suite against live `docker-compose` stack after auth/rate-limit middleware changes
 
 ### Planned
 
@@ -534,7 +535,7 @@ Start here for complete project information:
 
 - **[PROJECT_STATE.md](PROJECT_STATE.md)** - Master project state document
   - Overview and quick links to all subsections
-  - Current status (Phase 9 in progress; Phase 9 auth features 11/18 done)
+  - Current status (Phase 10 in progress; Phase 9 complete)
   - System architecture summary
   - Next steps and priorities
 

@@ -109,6 +109,18 @@ from .auth_middleware import (
     ServiceAuth,
 )
 
+from .api_key_middleware import (
+    APIKeyAuth,
+    require_api_key,
+    require_api_key_or_jwt,
+    require_scope,
+)
+
+from .rate_limit_middleware import (
+    RateLimitMiddleware,
+    require_rate_limit,
+)
+
 __all__ = [
     # Connection Pool
     "ConnectionPoolManager",
@@ -202,4 +214,14 @@ __all__ = [
     "get_current_user",
     "has_role",
     "ServiceAuth",
+
+    # API Keys
+    "APIKeyAuth",
+    "require_api_key",
+    "require_api_key_or_jwt",
+    "require_scope",
+
+    # Rate Limiting
+    "RateLimitMiddleware",
+    "require_rate_limit",
 ]

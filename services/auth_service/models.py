@@ -5,14 +5,14 @@ Defines user models, token models, and authentication schemas.
 """
 from datetime import datetime, timezone
 from typing import Optional, List
-from pydantic import BaseModel, Field, EmailStr, field_validator, ValidationInfo
+from pydantic import BaseModel, Field, field_validator, ValidationInfo
 import re
 
 class UserCreate(BaseModel):
     """User registration schema."""
 
     username: str = Field(..., min_length=3, max_length=50)
-    email: EmailStr
+    email: str
     password: str = Field(..., min_length=8)
     full_name: Optional[str] = Field(None, max_length=100)
 
@@ -21,6 +21,13 @@ class UserCreate(BaseModel):
         """Validate username contains only alphanumeric and underscore."""
         if not re.match(r'^[a-zA-Z0-9_]+$', v):
             raise ValueError('Username must contain only letters, numbers, and underscores')
+        return v
+
+    @field_validator('email')
+    def validate_email(cls, v: str):
+        """Validate basic email format without requiring email-validator."""
+        if not re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', v):
+            raise ValueError('Invalid email address')
         return v
 
 
@@ -105,7 +112,13 @@ class PasswordChange(BaseModel):
 class PasswordReset(BaseModel):
     """Password reset request."""
 
-    email: EmailStr
+    email: str
+
+    @field_validator('email')
+    def validate_email(cls, v: str):
+        if not re.match(r'^[^@\s]+@[^@\s]+\.[^@\s]+$', v):
+            raise ValueError('Invalid email address')
+        return v
 
 
 class PasswordResetConfirm(BaseModel):
