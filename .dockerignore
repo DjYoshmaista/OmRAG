@@ -24,8 +24,14 @@ tests/
 htmlcov/
 .coverage
 *.cover
+.coverage.*
 test_logs/
 test_reports/
+**/requirements-dev.txt
+.tox/
+.nox/
+coverage.xml
+*.coveragerc
 
 # Python
 __pycache__/
@@ -79,6 +85,17 @@ logs/
 tmp/
 temp/
 *.tmp
+*.bak
+*.backup
+*.old
+*~
+
+# Model caches (use volumes instead)
+**/.cache/
+**/models/
+**/.huggingface/
+**/.transformers_cache/
+**/.torch/
 
 # CI/CD
 .github/

@@ -7,10 +7,4 @@ cython
 
 maturin==1.10.1
 
-pytest==7.4.3  # TODO: Move to requirements-dev.txt in Phase 1.4
-pytest-asyncio==0.21.1  # TODO: Move to requirements-dev.txt in Phase 1.4
-pytest-aiohttp==1.0.5  # TODO: Move to requirements-dev.txt in Phase 1.4
-pytest-cov==4.1.0  # TODO: Move to requirements-dev.txt in Phase 1.4
 
-black==23.12.1  # TODO: Move to requirements-dev.txt in Phase 1.4
-mypy==1.7.1  # TODO: Move to requirements-dev.txt in Phase 1.4

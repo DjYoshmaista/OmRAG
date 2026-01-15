@@ -6,9 +6,5 @@ aioredis>=2.0.1
 
 grpcio>=1.59.0
 
-pytest>=7.4.0  # TODO: Move to requirements-dev.txt in Phase 1.4
-pytest-asyncio>=0.21.0  # TODO: Move to requirements-dev.txt in Phase 1.4
-pytest-cov>=4.1.0  # TODO: Move to requirements-dev.txt in Phase 1.4
-pytest-redis>=3.0.0  # TODO: Move to requirements-dev.txt in Phase 1.4
 
 msgpack>=1.0.7  # Fast serialization
