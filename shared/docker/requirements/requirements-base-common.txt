@@ -1,0 +1,7 @@
+# Base Common Requirements
+# Core Python build tools used by ALL services
+# These are installed in omrag-base-common image
+
+pip>=23.3.0
+setuptools>=68.0.0
+wheel>=0.41.0

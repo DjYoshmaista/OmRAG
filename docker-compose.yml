@@ -108,12 +108,17 @@ services:
       - EMBEDDING_PORT=8002
       - EMBEDDING_MODEL_NAME=sentence-transformers/all-mpnet-base-v2
       - EMBEDDING_DEVICE=cpu
+      # Model cache paths (Phase 1.3 - externalize models)
+      - TRANSFORMERS_CACHE=/models/transformers
+      - SENTENCE_TRANSFORMERS_HOME=/models/transformers
+      - HF_HOME=/models/transformers
     ports:
       - "8002:8002"
     volumes:
       - ./services/embedding_service:/app
       - ./shared:/app/shared
       - embedding_cache:/app/cache
+      - transformer_models:/models/transformers  # Shared model storage
     networks:
       - orag-network
     restart: unless-stopped
@@ -154,11 +159,16 @@ services:
       - EPISODIC_MEMORY_MILVUS__HOST=milvus
       - EPISODIC_MEMORY_MILVUS__PORT=19530
       - EPISODIC_MEMORY_EMBEDDING_SERVICE_URL=http://embedding-service:8002
+      # Model cache paths (Phase 1.3 - externalize models)
+      - TRANSFORMERS_CACHE=/models/transformers
+      - SENTENCE_TRANSFORMERS_HOME=/models/transformers
+      - HF_HOME=/models/transformers
     ports:
       - "8004:8004"
     volumes:
       - ./services/episodic_memory_service:/app
       - ./shared:/app/shared
+      - transformer_models:/models/transformers  # Shared model storage
     networks:
       - orag-network
     restart: unless-stopped
@@ -177,11 +187,16 @@ services:
       - SEMANTIC_MEMORY_MILVUS__HOST=milvus
       - SEMANTIC_MEMORY_MILVUS__PORT=19530
       - SEMANTIC_MEMORY_EMBEDDING_SERVICE_URL=http://embedding-service:8002
+      # Model cache paths (Phase 1.3 - externalize models)
+      - TRANSFORMERS_CACHE=/models/transformers
+      - SENTENCE_TRANSFORMERS_HOME=/models/transformers
+      - HF_HOME=/models/transformers
     ports:
       - "8005:8005"
     volumes:
       - ./services/semantic_memory_service:/app
       - ./shared:/app/shared
+      - transformer_models:/models/transformers  # Shared model storage
     networks:
       - orag-network
     restart: unless-stopped
@@ -225,12 +240,15 @@ services:
       - MEMORY_MANAGER_MEMORY_SERVICES__WORKING_MEMORY_URL=http://working-memory-service:8003
       - MEMORY_MANAGER_MEMORY_SERVICES__EPISODIC_MEMORY_URL=http://episodic-memory-service:8004
       - MEMORY_MANAGER_MEMORY_SERVICES__SEMANTIC_MEMORY_URL=http://semantic-memory-service:8005
+      # RL model storage (Phase 1.3 - externalize models)
+      - RL_MODEL_PATH=/models/rl
     ports:
       - "8007:8007"
     volumes:
       - ./services/memory_manager_service:/app
       - ./shared:/app/shared
       - rl_models:/app/models
+      - rl_checkpoints:/models/rl  # RL model checkpoints storage
     networks:
       - orag-network
     restart: unless-stopped
@@ -252,11 +270,15 @@ services:
       - CONSOLIDATION_CELERY__BROKER_URL=redis://redis:6379/0
       - CONSOLIDATION_CELERY__RESULT_BACKEND=redis://redis:6379/0
       - CONSOLIDATION_LLM__PROVIDER=template
+      # Model cache paths (Phase 1.3 - externalize models)
+      - TRANSFORMERS_CACHE=/models/transformers
+      - HF_HOME=/models/transformers
     ports:
       - "8008:8008"
     volumes:
       - ./services/consolidation_service:/app
       - ./shared:/app/shared
+      - transformer_models:/models/transformers  # Shared model storage
     networks:
       - orag-network
     restart: unless-stopped
@@ -275,11 +297,15 @@ services:
       - DISTILLATION_MEMORY__EPISODIC_MEMORY_URL=http://episodic-memory-service:8004
       - DISTILLATION_MEMORY__SEMANTIC_MEMORY_URL=http://semantic-memory-service:8005
       - DISTILLATION_RERANKING__ENABLED=false
+      # Model cache paths (Phase 1.3 - externalize models)
+      - TRANSFORMERS_CACHE=/models/transformers
+      - HF_HOME=/models/transformers
     ports:
       - "8009:8009"
     volumes:
       - ./services/distillation_service:/app
       - ./shared:/app/shared
+      - transformer_models:/models/transformers  # Shared model storage
     networks:
       - orag-network
     restart: unless-stopped
@@ -660,6 +686,10 @@ volumes:
   grafana_data:
   loki_data:
   alertmanager_data:
+  # Model storage volumes (Phase 1.3 - externalize models from images)
+  transformer_models:  # Shared transformers/sentence-transformers models
+  llama_models:        # llama.cpp models (GGUF format)
+  rl_checkpoints:      # Reinforcement learning model checkpoints
 
 networks:
   orag-network:

@@ -1,0 +1,36 @@
+# OmRAG Base Standard Image
+# Layer 2: Standard services base
+# Size: ~400MB (base-common + ~150MB)
+# Contains: Common + pydantic, aiohttp, structlog, prometheus, redis, httpx, numpy
+
+FROM omrag-base-common:latest as builder
+
+# Copy virtual environment from base-common
+COPY --from=omrag-base-common:latest /opt/venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+WORKDIR /build
+
+# Install standard dependencies
+COPY shared/docker/requirements/requirements-base-standard.txt /tmp/
+RUN pip install --no-cache-dir -r /tmp/requirements-base-standard.txt
+
+# Clean up unnecessary files from venv
+RUN find /opt/venv -name "*.pyc" -delete && \
+    find /opt/venv -name "*.pyo" -delete && \
+    find /opt/venv -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true && \
+    find /opt/venv -name "tests" -type d -exec rm -rf {} + 2>/dev/null || true && \
+    find /opt/venv -name "test" -type d -exec rm -rf {} + 2>/dev/null || true
+
+# Runtime stage
+FROM omrag-base-common:latest
+
+# Copy enhanced virtual environment
+COPY --from=builder /opt/venv /opt/venv
+
+WORKDIR /app
+
+# Label for identification
+LABEL maintainer="OmRAG Team" \
+      description="OmRAG Base Standard Image - Common + standard web/monitoring deps" \
+      version="1.0"

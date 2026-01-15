@@ -1,0 +1,38 @@
+# OmRAG Base ML Image
+# Layer 3: ML services base
+# Size: ~2.2GB (base-standard + ~1.8GB)
+# Contains: Standard + torch, transformers, sentence-transformers, scikit-learn, onnxruntime
+
+FROM omrag-base-standard:latest as builder
+
+# Copy virtual environment from base-standard
+COPY --from=omrag-base-standard:latest /opt/venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+WORKDIR /build
+
+# Install ML dependencies
+COPY shared/docker/requirements/requirements-base-ml.txt /tmp/
+RUN pip install --no-cache-dir -r /tmp/requirements-base-ml.txt
+
+# Clean up unnecessary files from venv (especially important for large ML libs)
+RUN find /opt/venv -name "*.pyc" -delete && \
+    find /opt/venv -name "*.pyo" -delete && \
+    find /opt/venv -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true && \
+    find /opt/venv -name "tests" -type d -exec rm -rf {} + 2>/dev/null || true && \
+    find /opt/venv -name "test" -type d -exec rm -rf {} + 2>/dev/null || true && \
+    find /opt/venv -type f -name "*.md" -delete && \
+    find /opt/venv -type f -name "*.txt" -path "*/RECORD" -prune -o -name "*.txt" -delete 2>/dev/null || true
+
+# Runtime stage
+FROM omrag-base-standard:latest
+
+# Copy ML-enhanced virtual environment
+COPY --from=builder /opt/venv /opt/venv
+
+WORKDIR /app
+
+# Label for identification
+LABEL maintainer="OmRAG Team" \
+      description="OmRAG Base ML Image - Standard + PyTorch, transformers, ML libs" \
+      version="1.0"

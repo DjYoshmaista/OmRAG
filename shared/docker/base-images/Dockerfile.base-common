@@ -1,0 +1,45 @@
+# OmRAG Base Common Image
+# Layer 1: Foundation for all services
+# Size: ~250MB
+# Contains: Python 3.13-slim + core build tools
+
+FROM python:3.13-slim as builder
+
+# Install build dependencies (only in builder stage)
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    gcc \
+    g++ \
+    && rm -rf /var/lib/apt/lists/*
+
+# Create virtual environment
+RUN python -m venv /opt/venv
+ENV PATH="/opt/venv/bin:$PATH"
+
+# Copy and install core requirements
+COPY shared/docker/requirements/requirements-base-common.txt /tmp/
+RUN pip install --no-cache-dir --upgrade pip setuptools wheel && \
+    pip install --no-cache-dir -r /tmp/requirements-base-common.txt
+
+# Clean up unnecessary files from venv
+RUN find /opt/venv -name "*.pyc" -delete && \
+    find /opt/venv -name "*.pyo" -delete && \
+    find /opt/venv -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
+
+# Runtime stage - minimal image without build tools
+FROM python:3.13-slim
+
+# Copy virtual environment from builder
+COPY --from=builder /opt/venv /opt/venv
+
+# Set environment variables
+ENV PATH="/opt/venv/bin:$PATH" \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1
+
+# Add healthcheck helper (can be overridden by services)
+WORKDIR /app
+
+# Label for identification
+LABEL maintainer="OmRAG Team" \
+      description="OmRAG Base Common Image - Python 3.13 + core tools" \
+      version="1.0"

@@ -1,33 +1,29 @@
 # Training Service Dockerfile
-# Port: 8015
-# ✓ FUNCTIONAL
+# Optimized with shared base image
 
-FROM python:3.12-slim as builder
+# Stage 1: Builder
+FROM omrag-base-standard:latest as builder
 
-WORKDIR /app
+WORKDIR /build
 
-# Install system dependencies
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends \
-    gcc \
-    g++ \
-    && rm -rf /var/lib/apt/lists/*
+# Copy service-specific requirements only
+COPY services/training_service/requirements.txt /tmp/service-requirements.txt
 
-# Copy requirements
-COPY services/training_service/requirements.txt ./service_requirements.txt
+# Install service-unique dependencies
+# pip will check and use already-installed base deps from omrag-base-standard
+RUN pip install --no-cache-dir -r /tmp/service-requirements.txt
 
-# Create virtual environment
-RUN python -m venv /opt/venv
-ENV PATH="/opt/venv/bin:$PATH"
-RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r service_requirements.txt
+# Clean up unnecessary files from venv
+RUN find /opt/venv -name "*.pyc" -delete && \
+    find /opt/venv -name "*.pyo" -delete && \
+    find /opt/venv -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
 
-# Runtime
-FROM python:3.12-slim
+# Stage 2: Runtime
+FROM omrag-base-standard:latest
 
 WORKDIR /app
 
-# Copy virtual environment from builder
+# Copy enhanced virtual environment from builder
 COPY --from=builder /opt/venv /opt/venv
 
 # Set environment variables
@@ -37,7 +33,10 @@ ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONDONTWRITEBYTECODE=1
 
 # Copy application code
-COPY services/training_service/conf.py services/training_service/models.py services/training_service/mock_clients.py services/training_service/metrics.py services/training_service/simulator.py services/training_service/training_manager.py services/training_service/main.py ./
+COPY services/training_service/*.py ./
+
+# Copy shared utilities
+COPY shared /app/shared
 
 # Create non-root user
 RUN useradd -m -u 1000 traininguser && \
@@ -46,11 +45,11 @@ RUN useradd -m -u 1000 traininguser && \
 USER traininguser
 
 # Expose port
-EXPOSE 8015
+EXPOSE 8016
 
 # Health check
-HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-    CMD python -c "import httpx; httpx.get('http://localhost:8015/health', timeout=5.0)" || exit 1
+HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
+    CMD python -c "import httpx; httpx.get('http://localhost:8016/health', timeout=5.0)" || exit 1
 
-# Run the service
+# Run service
 CMD ["python", "-m", "main"]

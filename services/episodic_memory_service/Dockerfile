@@ -1,61 +1,48 @@
 # Episodic Memory Service Dockerfile
-# Multi-stage build for production deployment
+# Optimized with shared base image
 
 # Stage 1: Builder
-FROM python:3.13-slim as builder
+FROM omrag-base-ml:latest as builder
 
 WORKDIR /build
 
-# Install build dependencies
-RUN apt-get update && apt-get install -y \
-    gcc \
-    g++ \
-    && rm -rf /var/lib/apt/lists/*
+# Copy service-specific requirements only
+COPY services/episodic_memory_service/requirements.txt /tmp/service-requirements.txt
 
-# Copy requirements
-COPY services/episodic_memory_service/requirements.txt ./service_requirements.txt
-COPY shared/utils/python/requirements.txt ./shared_requirements.txt
+# Install service-unique dependencies
+# pip will check and use already-installed base deps from omrag-base-ml
+RUN pip install --no-cache-dir -r /tmp/service-requirements.txt
 
-# Create virtual environment and install dependencies
-RUN python -m venv /opt/venv
-ENV PATH="/opt/venv/bin:$PATH"
-    RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r shared_requirements.txt && \
-    pip install --no-cache-dir -r service_requirements.txt
+# Clean up unnecessary files from venv
+RUN find /opt/venv -name "*.pyc" -delete && \
+    find /opt/venv -name "*.pyo" -delete && \
+    find /opt/venv -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
 
 # Stage 2: Runtime
-FROM python:3.13-slim
+FROM omrag-base-ml:latest
 
 WORKDIR /app
 
-# Copy virtual environment from builder
+# Copy enhanced virtual environment from builder
 COPY --from=builder /opt/venv /opt/venv
 
 # Set environment variables
 ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONPATH="/app:${PYTHONPATH}" \
-    \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
 
 # Copy application code
-COPY services/episodic_memory_service/__init__.py services/episodic_memory_service/config.py services/episodic_memory_service/episodic_memory.py services/episodic_memory_service/main.py ./
+COPY services/episodic_memory_service/*.py ./
 
-# Copy shared utilities and schemas
-COPY shared/utils/python /app/shared/utils/python
-COPY shared/schemas/python /app/shared/schemas/python
-
-# Pre-download the embedding model to avoid runtime delays
-RUN python -c "from sentence_transformers import SentenceTransformer; SentenceTransformer('sentence-transformers/all-mpnet-base-v2')"
+# Copy shared utilities
+COPY shared /app/shared
 
 # Create non-root user
-RUN useradd -m -u 1000 episodicuser && \
-    mkdir -p /home/episodicuser/.cache && \
-    cp -r /root/.cache/torch /home/episodicuser/.cache/ 2>/dev/null || true && \
-    cp -r /root/.cache/huggingface /home/episodicuser/.cache/ 2>/dev/null || true && \
-    chown -R episodicuser:episodicuser /app /home/episodicuser/.cache
+RUN useradd -m -u 1000 episodic_memoryuser && \
+    chown -R episodic_memoryuser:episodic_memoryuser /app
 
-USER episodicuser
+USER episodic_memoryuser
 
 # Expose port
 EXPOSE 8004

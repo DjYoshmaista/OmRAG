@@ -1,25 +1,10 @@
-# Agent Management Service Dependencies
-# Python 3.12+
+# Agent Management Service Requirements
+# Service-unique dependencies only
+# Base deps (aiohttp, httpx, pydantic, structlog, prometheus, redis, numpy, protobuf) from omrag-base-standard
 
-# Web Framework
 fastapi==0.104.1
 uvicorn[standard]==0.24.0
-pydantic==2.5.0
-pydantic-settings==2.1.0
 
-# Redis Client
-redis==5.0.1
-
-# Monitoring
-prometheus-client==0.19.0
-
-# Logging
-structlog==23.2.0
-
-# HTTP Client (for Week 8+ real integration)
-httpx==0.25.2
-
-# Testing
-pytest==7.4.3
-pytest-asyncio==0.21.1
-pytest-cov==4.1.0
+pytest==7.4.3  # TODO: Move to requirements-dev.txt in Phase 1.4
+pytest-asyncio==0.21.1  # TODO: Move to requirements-dev.txt in Phase 1.4
+pytest-cov==4.1.0  # TODO: Move to requirements-dev.txt in Phase 1.4

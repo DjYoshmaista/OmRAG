@@ -1,62 +1,55 @@
-# LLM Config Service Dockerfile
-# Port: 8014
-# ✓ FUNCTIONAL
+# Llm Config Service Dockerfile
+# Optimized with shared base image
 
-FROM python:3.12-slim as builder
+# Stage 1: Builder
+FROM omrag-base-standard:latest as builder
 
-WORKDIR /app
+WORKDIR /build
 
-# Install system dependencies
-RUN apt-get update && \
-    apt-get install -y --no-install-recommends \
-    gcc \
-    g++ \
-    && rm -rf /var/lib/apt/lists/*
+# Copy service-specific requirements only
+COPY services/llm_config_service/requirements.txt /tmp/service-requirements.txt
 
-# Copy requirements
-COPY services/llm_config_service/requirements.txt ./service_requirements.txt
-COPY shared/utils/python/requirements.txt ./shared_requirements.txt
+# Install service-unique dependencies
+# pip will check and use already-installed base deps from omrag-base-standard
+RUN pip install --no-cache-dir -r /tmp/service-requirements.txt
 
-# Create virtual environment
-RUN python -m venv /opt/venv
-ENV PATH="/opt/venv/bin:$PATH"
-    RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r shared_requirements.txt && \
-    pip install --no-cache-dir -r service_requirements.txt
+# Clean up unnecessary files from venv
+RUN find /opt/venv -name "*.pyc" -delete && \
+    find /opt/venv -name "*.pyo" -delete && \
+    find /opt/venv -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
 
-# Runtime
-FROM python:3.12-slim
+# Stage 2: Runtime
+FROM omrag-base-standard:latest
 
 WORKDIR /app
 
-# Copy virtual environment from builder
+# Copy enhanced virtual environment from builder
 COPY --from=builder /opt/venv /opt/venv
 
 # Set environment variables
 ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONPATH="/app:${PYTHONPATH}" \
-    \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
 
 # Copy application code
-COPY services/llm_config_service/mock_clients.py services/llm_config_service/metrics.py services/llm_config_service/llm_manager.py services/llm_config_service/conf.py services/llm_config_service/main.py services/llm_config_service/models.py ./ 
+COPY services/llm_config_service/*.py ./
+
+# Copy shared utilities
+COPY shared /app/shared
 
 # Create non-root user
-RUN useradd -m -u 1000 llmconfiguser && \
-    chown -R llmconfiguser:llmconfiguser /app
+RUN useradd -m -u 1000 llm_configuser && \
+    chown -R llm_configuser:llm_configuser /app
 
-USER llmconfiguser
+USER llm_configuser
 
 # Expose port
 EXPOSE 8014
 
-# Copy shared utilities
-COPY shared/utils/python /app/shared/utils/python
-
 # Health check
-HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
     CMD python -c "import httpx; httpx.get('http://localhost:8014/health', timeout=5.0)" || exit 1
 
-# Run the service
+# Run service
 CMD ["python", "-m", "main"]

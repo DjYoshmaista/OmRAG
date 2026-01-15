@@ -1,8 +1,7 @@
+# Training Service Requirements
+# Service-unique dependencies only
+# Base deps (aiohttp, httpx, pydantic, structlog, prometheus, redis, numpy, protobuf) from omrag-base-standard
+
 fastapi==0.109.0
 uvicorn[standard]==0.27.0
-redis==5.0.1
-pydantic==2.6.0
-structlog==24.1.0
-prometheus-client==0.19.0
-httpx==0.26.0
 python-multipart==0.0.9

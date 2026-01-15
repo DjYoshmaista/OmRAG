@@ -1,20 +1,5 @@
 # Monitoring Aggregator Service Requirements
+# Service-unique dependencies only
+# Base deps (aiohttp, httpx, pydantic, structlog, prometheus, redis, numpy, protobuf) from omrag-base-standard
 
-# Web framework
-aiohttp
-
-# HTTP client
-httpx>=0.25.0
-
-# Configuration
-pydantic>=2.5.0
-pydantic-settings>=2.1.0
-
-# Structured logging
-structlog>=24.1.0
-
-# Prometheus client
-prometheus-client>=0.19.0
-
-# Async utilities
 aiocache>=0.12.0

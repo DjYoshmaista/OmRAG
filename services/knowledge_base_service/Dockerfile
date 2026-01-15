@@ -1,64 +1,55 @@
 # Knowledge Base Service Dockerfile
-# Python 3.12 multi-stage build
+# Optimized with shared base image
 
-# ============================================================================
 # Stage 1: Builder
-# ============================================================================
-FROM python:3.12-slim as builder
+FROM omrag-base-standard:latest as builder
 
 WORKDIR /build
 
-# Install build dependencies
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    gcc \
-    && rm -rf /var/lib/apt/lists/*
+# Copy service-specific requirements only
+COPY services/knowledge_base_service/requirements.txt /tmp/service-requirements.txt
 
-# Copy requirements
-COPY services/knowledge_base_service/requirements.txt service_requirements.txt
+# Install service-unique dependencies
+# pip will check and use already-installed base deps from omrag-base-standard
+RUN pip install --no-cache-dir -r /tmp/service-requirements.txt
 
-# Create virtual environment and install dependencies
-RUN python -m venv /opt/venv
-ENV PATH="/opt/venv/bin:$PATH"
-RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r service_requirements.txt
+# Clean up unnecessary files from venv
+RUN find /opt/venv -name "*.pyc" -delete && \
+    find /opt/venv -name "*.pyo" -delete && \
+    find /opt/venv -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
 
-# ============================================================================
 # Stage 2: Runtime
-# ============================================================================
-FROM python:3.12-slim
+FROM omrag-base-standard:latest
 
 WORKDIR /app
 
-# Install runtime dependencies
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    curl \
-    && rm -rf /var/lib/apt/lists/*
-
-# Copy virtual environment from builder
+# Copy enhanced virtual environment from builder
 COPY --from=builder /opt/venv /opt/venv
 
-# Set Python path
-ENV PYTHONPATH=/app
-ENV PATH="/opt/venv/bin:$PATH"
+# Set environment variables
+ENV PATH="/opt/venv/bin:$PATH" \
+    PYTHONPATH="/app:${PYTHONPATH}" \
+    PYTHONUNBUFFERED=1 \
+    PYTHONDONTWRITEBYTECODE=1
 
-# Copy service code (individual files to /app root)
-COPY services/knowledge_base_service/chunking.py services/knowledge_base_service/conf.py services/knowledge_base_service/kb_manager.py services/knowledge_base_service/main.py services/knowledge_base_service/metrics.py services/knowledge_base_service/mock_clients.py services/knowledge_base_service/models.py ./
+# Copy application code
+COPY services/knowledge_base_service/*.py ./
 
 # Copy shared utilities
-COPY shared/utils/python /app/shared/utils/python
+COPY shared /app/shared
 
 # Create non-root user
-RUN useradd -m -u 1000 kbuser && \
-    chown -R kbuser:kbuser /app
+RUN useradd -m -u 1000 knowledge_baseuser && \
+    chown -R knowledge_baseuser:knowledge_baseuser /app
 
-USER kbuser
+USER knowledge_baseuser
 
 # Expose port
-EXPOSE 8016
+EXPOSE 8015
 
 # Health check
-HEALTHCHECK --interval=30s --timeout=10s --start-period=5s --retries=3 \
-    CMD python -c "import httpx; httpx.get('http://localhost:8016/health', timeout=5.0)" || exit 1
+HEALTHCHECK --interval=30s --timeout=10s --start-period=40s --retries=3 \
+    CMD python -c "import httpx; httpx.get('http://localhost:8015/health', timeout=5.0)" || exit 1
 
 # Run service
 CMD ["python", "-m", "main"]

@@ -1,0 +1,16 @@
+# Base ML Requirements
+# Machine learning dependencies used by 4 ML-intensive services
+# These are installed in omrag-base-ml image (built on top of base-standard)
+
+# Deep Learning Framework
+torch>=2.1.0
+
+# Transformer Models & Embeddings
+transformers<5.0.0
+sentence-transformers>=2.2.0
+
+# ML Utilities
+scikit-learn>=1.3.0
+
+# Inference Optimization
+onnxruntime>=1.16.0

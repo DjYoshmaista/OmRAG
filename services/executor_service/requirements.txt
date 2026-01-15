@@ -1,30 +1,16 @@
-# Executor Service Dependencies
+# Executor Service Requirements
+# Service-unique dependencies only
+# Base deps (aiohttp, httpx, pydantic, structlog, prometheus, redis, numpy, protobuf) from omrag-base-standard
 
-# Web framework
-aiohttp
 aiohttp-cors==0.7.0
 cython
 
-# HTTP client
-httpx==0.25.2
-
-# Configuration
 maturin==1.10.1
-pydantic>=2.5.0
-pydantic-settings>=2.1.0
 
-# Protocol Buffers
-protobuf>=4.24.0
+pytest==7.4.3  # TODO: Move to requirements-dev.txt in Phase 1.4
+pytest-asyncio==0.21.1  # TODO: Move to requirements-dev.txt in Phase 1.4
+pytest-aiohttp==1.0.5  # TODO: Move to requirements-dev.txt in Phase 1.4
+pytest-cov==4.1.0  # TODO: Move to requirements-dev.txt in Phase 1.4
 
-# Logging
-structlog==23.2.0
-
-# Testing
-pytest==7.4.3
-pytest-asyncio==0.21.1
-pytest-aiohttp==1.0.5
-pytest-cov==4.1.0
-
-# Development
-black==23.12.1
-mypy==1.7.1
+black==23.12.1  # TODO: Move to requirements-dev.txt in Phase 1.4
+mypy==1.7.1  # TODO: Move to requirements-dev.txt in Phase 1.4

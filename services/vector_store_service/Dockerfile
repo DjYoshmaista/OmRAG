@@ -1,55 +1,48 @@
 # Vector Store Service Dockerfile
-# Multi-stage build for production deployment
+# Optimized with shared base image
 
 # Stage 1: Builder
-FROM python:3.13-slim as builder
+FROM omrag-base-standard:latest as builder
 
 WORKDIR /build
 
-# Install build dependencies
-RUN apt-get update && apt-get install -y \
-    gcc \
-    g++ \
-    && rm -rf /var/lib/apt/lists/*
+# Copy service-specific requirements only
+COPY services/vector_store_service/requirements.txt /tmp/service-requirements.txt
 
-# Copy requirements
-COPY services/vector_store_service/requirements.txt ./service_requirements.txt
-COPY shared/utils/python/requirements.txt ./shared_requirements.txt
+# Install service-unique dependencies
+# pip will check and use already-installed base deps from omrag-base-standard
+RUN pip install --no-cache-dir -r /tmp/service-requirements.txt
 
-# Create virtual environment and install dependencies
-RUN python -m venv /opt/venv
-ENV PATH="/opt/venv/bin:$PATH"
-    RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r shared_requirements.txt && \
-    pip install --no-cache-dir -r service_requirements.txt
+# Clean up unnecessary files from venv
+RUN find /opt/venv -name "*.pyc" -delete && \
+    find /opt/venv -name "*.pyo" -delete && \
+    find /opt/venv -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
 
 # Stage 2: Runtime
-FROM python:3.13-slim
+FROM omrag-base-standard:latest
 
 WORKDIR /app
 
-# Copy virtual environment from builder
+# Copy enhanced virtual environment from builder
 COPY --from=builder /opt/venv /opt/venv
 
 # Set environment variables
 ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONPATH="/app:${PYTHONPATH}" \
-    \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
 
 # Copy application code
-COPY services/vector_store_service/config.py services/vector_store_service/vector_store.py services/vector_store_service/main.py ./
+COPY services/vector_store_service/*.py ./
 
-# Copy shared utilities (relative to build context)
-RUN mkdir -p /app/shared/utils/python /app/shared/schemas/python
-# Removed invalid COPY --from=builder - use runtime COPY shared/ instead
+# Copy shared utilities
+COPY shared /app/shared
 
 # Create non-root user
-RUN useradd -m -u 1000 vectoruser && \
-    chown -R vectoruser:vectoruser /app
+RUN useradd -m -u 1000 vector_storeuser && \
+    chown -R vector_storeuser:vector_storeuser /app
 
-USER vectoruser
+USER vector_storeuser
 
 # Expose port
 EXPOSE 8001

@@ -1,45 +1,42 @@
 # Embedding Service Dockerfile
-# Multi-stage build for production deployment
+# Optimized with shared ML base image
 
 # Stage 1: Builder
-FROM python:3.13-slim as builder
+FROM omrag-base-ml:latest as builder
 
 WORKDIR /build
 
-# Install build dependencies
-RUN apt-get update && apt-get install -y \
-    gcc \
-    g++ \
-    && rm -rf /var/lib/apt/lists/*
+# Copy service-specific requirements only
+COPY services/embedding_service/requirements.txt /tmp/service-requirements.txt
 
-# Copy requirements
-COPY services/embedding_service/requirements.txt ./service_requirements.txt
-COPY shared/utils/python/requirements.txt ./shared_requirements.txt
+# Install ONLY service-unique dependencies (ML deps already in omrag-base-ml)
+# Use --no-deps to prevent reinstalling torch, transformers, etc.
+RUN pip install --no-cache-dir --no-deps -r /tmp/service-requirements.txt
 
-# Create virtual environment and install dependencies
-RUN python -m venv /opt/venv
-ENV PATH="/opt/venv/bin:$PATH"
-    RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r shared_requirements.txt && \
-    pip install --no-cache-dir -r service_requirements.txt
+# Clean up unnecessary files from venv
+RUN find /opt/venv -name "*.pyc" -delete && \
+    find /opt/venv -name "*.pyo" -delete && \
+    find /opt/venv -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
 
 # Stage 2: Runtime
-FROM python:3.13-slim
+FROM omrag-base-ml:latest
 
 WORKDIR /app
 
-# Copy virtual environment from builder
+# Copy enhanced virtual environment from builder
 COPY --from=builder /opt/venv /opt/venv
 
 # Set environment variables
 ENV PATH="/opt/venv/bin:$PATH" \
     PYTHONPATH="/app:${PYTHONPATH}" \
-    \
     PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1
 
 # Copy application code
-COPY services/embedding_service/config.py services/embedding_service/embedder.py services/embedding_service/main.py ./
+COPY services/embedding_service/config.py \
+     services/embedding_service/embedder.py \
+     services/embedding_service/main.py \
+     ./
 
 # Copy shared utilities and schemas
 COPY shared/utils/python /app/shared/utils/python
