@@ -6,9 +6,17 @@
 FROM python:3.13-slim as builder
 
 # Install build dependencies (only in builder stage)
-RUN apt-get update && apt-get install -y --no-install-recommends \
-    gcc \
-    g++ \
+# Uses retry logic and multiple mirrors for reliability
+RUN for i in 1 2 3 4 5; do \
+        echo "Attempt $i: Updating package index..." && \
+        apt-get update && break || \
+        echo "Attempt $i failed, trying alternative mirror..." && \
+        sed -i 's|deb.debian.org|ftp.us.debian.org|g' /etc/apt/sources.list.d/debian.sources 2>/dev/null || true && \
+        sleep 5; \
+    done && \
+    apt-get install -y --no-install-recommends \
+        gcc \
+        g++ \
     && rm -rf /var/lib/apt/lists/*
 
 # Create virtual environment

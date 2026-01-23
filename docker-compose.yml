@@ -549,6 +549,31 @@ services:
       start_period: 5s
       retries: 3
 
+  # GPU Router Service
+  gpu-router:
+    build:
+      context: .
+      dockerfile: services/gpu_router_service/Dockerfile
+    container_name: orag-gpu-router
+    environment:
+      - GPU_ROUTER_HOST=0.0.0.0
+      - GPU_ROUTER_PORT=8018
+      - LOG_LEVEL=INFO
+    ports:
+      - "8018:8018"
+    volumes:
+      - ./services/gpu_router_service:/app
+      - ./shared:/app/shared
+    networks:
+      - orag-network
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "python", "-c", "import httpx; httpx.get('http://localhost:8018/health', timeout=5.0)"]
+      interval: 30s
+      timeout: 10s
+      start_period: 20s
+      retries: 3
+
   # Monitoring Aggregator Service
   monitoring-aggregator:
     build:
@@ -586,7 +611,7 @@ services:
       - '--web.console.templates=/etc/prometheus/consoles'
       - '--web.enable-lifecycle'
     ports:
-      - "9090:9090"
+      - "9190:9090"
     volumes:
       - ./monitoring/prometheus/prometheus.yml:/etc/prometheus/prometheus.yml
       - ./monitoring/prometheus/rules:/etc/prometheus/rules
@@ -637,9 +662,6 @@ services:
     command: -config.file=/etc/promtail/promtail-config.yml
     volumes:
       - ./monitoring/promtail/promtail-config.yml:/etc/promtail/promtail-config.yml
-      - /var/log:/var/log
-      - /var/lib/docker/containers:/var/lib/docker/containers:ro
-      - /var/run/docker.sock:/var/run/docker.sock
       - ./shared:/app/shared
     networks:
       - orag-network

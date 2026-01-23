@@ -3,10 +3,9 @@
 # Size: ~2.2GB (base-standard + ~1.8GB)
 # Contains: Standard + torch, transformers, sentence-transformers, scikit-learn, onnxruntime
 
-FROM omrag-base-standard:latest as builder
+FROM localhost/omrag-base-standard:latest as builder
 
-# Copy virtual environment from base-standard
-COPY --from=omrag-base-standard:latest /opt/venv /opt/venv
+COPY --from=localhost/omrag-base-standard:latest /opt/venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 
 WORKDIR /build
@@ -24,8 +23,7 @@ RUN find /opt/venv -name "*.pyc" -delete && \
     find /opt/venv -type f -name "*.md" -delete && \
     find /opt/venv -type f -name "*.txt" -path "*/RECORD" -prune -o -name "*.txt" -delete 2>/dev/null || true
 
-# Runtime stage
-FROM omrag-base-standard:latest
+FROM localhost/omrag-base-standard:latest
 
 # Copy ML-enhanced virtual environment
 COPY --from=builder /opt/venv /opt/venv

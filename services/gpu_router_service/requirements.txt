@@ -1,0 +1,11 @@
+# GPU Router Service Requirements
+#
+# This service uses omrag-base-standard:latest which includes:
+# - aiohttp (HTTP server framework)
+# - structlog (structured logging)
+# - prometheus_client (metrics)
+# - pydantic (data validation)
+# - httpx (HTTP client)
+#
+# All dependencies are satisfied by the base image.
+# No additional service-unique dependencies required.

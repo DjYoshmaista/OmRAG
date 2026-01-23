@@ -3,10 +3,9 @@
 # Size: ~400MB (base-common + ~150MB)
 # Contains: Common + pydantic, aiohttp, structlog, prometheus, redis, httpx, numpy
 
-FROM omrag-base-common:latest as builder
+FROM localhost/omrag-base-common:latest as builder
 
-# Copy virtual environment from base-common
-COPY --from=omrag-base-common:latest /opt/venv /opt/venv
+COPY --from=localhost/omrag-base-common:latest /opt/venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 
 WORKDIR /build
@@ -22,8 +21,7 @@ RUN find /opt/venv -name "*.pyc" -delete && \
     find /opt/venv -name "tests" -type d -exec rm -rf {} + 2>/dev/null || true && \
     find /opt/venv -name "test" -type d -exec rm -rf {} + 2>/dev/null || true
 
-# Runtime stage
-FROM omrag-base-common:latest
+FROM localhost/omrag-base-common:latest
 
 # Copy enhanced virtual environment
 COPY --from=builder /opt/venv /opt/venv

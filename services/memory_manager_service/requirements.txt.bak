@@ -1,0 +1,39 @@
+# Memory Manager Service Dependencies
+
+# Reinforcement Learning
+torch>=2.1.0
+stable-baselines3>=2.2.0
+gymnasium>=0.29.0
+
+# Async support
+aiohttp
+
+# Configuration
+python-dotenv>=1.0.0
+pydantic>=2.5.0
+pydantic-settings>=2.1.0
+
+# Protocol Buffers
+protobuf>=4.24.0
+grpcio>=1.59.0
+
+# Logging
+structlog>=23.2.0
+
+# Redis client (for working memory)
+redis>=5.0.0
+
+# HTTP client for other services
+httpx>=0.25.0
+
+# Testing
+pytest>=7.4.0
+pytest-asyncio>=0.21.0
+pytest-cov>=4.1.0
+
+# Utilities
+numpy>=1.24.0
+pandas>=2.1.0  # For metrics tracking
+
+# Scheduling
+apscheduler>=3.10.0

@@ -170,6 +170,14 @@ scrape_configs:
           tier: 'orchestration'
     metrics_path: '/metrics'
 
+  - job_name: 'gpu-router-service'
+    static_configs:
+      - targets: ['gpu-router:8018']
+        labels:
+          service: 'gpu-router'
+          tier: 'infrastructure'
+    metrics_path: '/metrics'
+
   - job_name: 'monitoring-aggregator'
     static_configs:
       - targets: ['monitoring-aggregator:8012']

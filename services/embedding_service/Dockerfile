@@ -2,7 +2,7 @@
 # Optimized with shared ML base image
 
 # Stage 1: Builder
-FROM omrag-base-ml:latest as builder
+FROM localhost/omrag-base-ml:latest as builder
 
 WORKDIR /build
 
@@ -19,7 +19,7 @@ RUN find /opt/venv -name "*.pyc" -delete && \
     find /opt/venv -name "__pycache__" -type d -exec rm -rf {} + 2>/dev/null || true
 
 # Stage 2: Runtime
-FROM omrag-base-ml:latest
+FROM localhost/omrag-base-ml:latest
 
 WORKDIR /app
 

@@ -110,6 +110,10 @@ zig-cache/
 zig-out/
 .zig-cache/
 
+# Claude/OpenCode
+.claude/
+.opencode/
+
 # Build artifacts
 *.o
 *.a
