@@ -1,0 +1,37 @@
+# Intel GPU override - adds device mappings for XPU (oneAPI/SYCL)
+
+services:
+  embedding-service:
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - render
+      - video
+
+  episodic-memory-service:
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - render
+      - video
+
+  semantic-memory-service:
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - render
+      - video
+
+  distillation-service:
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - render
+      - video
+
+  memory-manager-service:
+    devices:
+      - /dev/dri:/dev/dri
+    group_add:
+      - render
+      - video

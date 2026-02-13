@@ -26,6 +26,7 @@ from pymilvus import (
 from sentence_transformers import SentenceTransformer
 
 from .config import ServiceConfig
+from shared.utils.python.accelerator import resolve_device
 
 # Import Protocol Buffer Principle schema
 from shared.schemas.python.principle_pb2 import Principle
@@ -70,7 +71,8 @@ class SemanticMemory:
 
         logger.info("Loading embedding model")
         self.embedder = SentenceTransformer(self.config.embedding.model_name)
-        self.embedder.to(self.config.embedding.device)
+        device = resolve_device(self.config.embedding.device, logger=logger)
+        self.embedder.to(device)
 
         logger.info("Semantic Memory initialized successfully")
 

@@ -94,6 +94,8 @@ from .fastapi_integration import (
     add_health_endpoint,
 )
 
+from .accelerator import resolve_device
+
 from .auth_middleware import (
     AuthMiddleware,
     public,
@@ -186,6 +188,9 @@ __all__ = [
     "StructlogMiddleware",
     "setup_monitoring",
     "add_health_endpoint",
+
+    # Accelerators
+    "resolve_device",
 
     # Authentication
     "AuthMiddleware",

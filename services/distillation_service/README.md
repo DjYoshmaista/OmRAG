@@ -485,7 +485,7 @@ DISTILLATION_RERANKING__ENABLED=true
 DISTILLATION_RERANKING__MODEL_NAME=cross-encoder/ms-marco-MiniLM-L-6-v2
 DISTILLATION_RERANKING__TOP_K_FOR_RERANK=100
 DISTILLATION_RERANKING__BATCH_SIZE=32
-DISTILLATION_RERANKING__DEVICE=cpu  # or cuda
+DISTILLATION_RERANKING__DEVICE=cpu  # or cuda/xpu
 
 # Memory Services
 DISTILLATION_MEMORY__EPISODIC_MEMORY_URL=http://localhost:8004
@@ -524,7 +524,7 @@ python main.py
 DISTILLATION_PORT=9000 python main.py
 
 # Enable GPU reranking
-DISTILLATION_RERANKING__DEVICE=cuda python main.py
+DISTILLATION_RERANKING__DEVICE=xpu python main.py
 ```
 
 Service will start on `http://localhost:8009`.

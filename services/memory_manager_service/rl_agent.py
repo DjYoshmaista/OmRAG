@@ -19,6 +19,7 @@ from stable_baselines3 import PPO
 from stable_baselines3.common.callbacks import BaseCallback
 
 from .config import RLConfig
+from shared.utils.python.accelerator import resolve_device
 
 
 logger = logging.getLogger(__name__)
@@ -192,12 +193,14 @@ class RLMemoryAgent:
         logger.info(f"Initializing {self.config.algorithm} agent")
 
         if self.config.algorithm == "PPO":
+            device = resolve_device(self.config.device, logger=logger)
             self.model = PPO(
                 "MlpPolicy",
                 self.env,
                 learning_rate=self.config.learning_rate,
                 gamma=self.config.gamma,
                 batch_size=self.config.batch_size,
+                device=device,
                 verbose=1,
             )
         else:

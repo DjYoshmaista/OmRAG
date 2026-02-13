@@ -25,6 +25,7 @@ from pymilvus import (
 )
 from sentence_transformers import SentenceTransformer
 from .config import ServiceConfig
+from shared.utils.python.accelerator import resolve_device
 # Import Protocol Buffer Episode schema
 from shared.schemas.python.episode_pb2 import Episode, EpisodeFilter
 
@@ -66,7 +67,8 @@ class EpisodicMemory:
 
         logger.info("Loading embedding model")
         self.embedder = SentenceTransformer(self.config.embedding.model_name)
-        self.embedder.to(self.config.embedding.device)
+        device = resolve_device(self.config.embedding.device, logger=logger)
+        self.embedder.to(device)
 
         logger.info("Episodic Memory initialized successfully")
 

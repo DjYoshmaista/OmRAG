@@ -1,101 +1,44 @@
-# Git
+# VCS
 .git
 .gitignore
-.gitattributes
+.github
 
-# Documentation
-*.md
-!README.md
-docs/
-documentation/
-REVIEW_*.md
-SESSION_*.md
-TODO.md
-CLAUDE.md
-GEMINI.md
-DOCKER.md
+# Python/Node/Build artifacts
+venv/
+shared/venv/
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/
+**/.ruff_cache/
+**/.mypy_cache/
+**/.turbo/
+**/node_modules/
 
-# Tests
-tests/
-**/tests/
-**/*_test.py
-**/test_*.py
-.pytest_cache/
-htmlcov/
-.coverage
-*.cover
+# Logs and reports
 test_logs/
 test_reports/
+docker_validation_logs/
+**/*.log
 
-# Python
-__pycache__/
-*.py[cod]
-*$py.class
-*.so
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
-MANIFEST
-*.pyo
-*.pyd
+# Tests & docs (not needed in runtime images)
+tests/
+documentation/
+outdated_docs/
 
-# Virtual environments
-venv/
-ENV/
-env/
-.venv/
+# Local tooling
+scripts/
+fix_scripts/
+.frontend-cache/
 
-# IDE
-.vscode/
-.idea/
-*.swp
-*.swo
-*~
-.DS_Store
+# Zig build artifacts
+shared/zig_libs/.zig-cache/
+shared/zig_libs/zig-out/
 
-# Monitoring
-monitoring/grafana/
-monitoring/prometheus/data/
-monitoring/loki/data/
+# Protobuf generated code for non-Python languages
+shared/schemas/go/
+shared/schemas/cpp/
+shared/schemas/java/
 
-# Logs
-*.log
-logs/
-
-# Temporary files
-tmp/
-temp/
-*.tmp
-
-# CI/CD
-.github/
-
-# Docker
-docker-compose*.yml
-Dockerfile
-.dockerignore
-
-# Zig
-zig-cache/
-zig-out/
-.zig-cache/
-
-# Build artifacts
-*.o
-*.a
-*.dylib
-*.dll
-*.exe
+# Backups
+**/*.bak
+**/*.backup

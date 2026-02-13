@@ -7,6 +7,7 @@ Run with: python scripts/verify_dependencies.py
 """
 
 import sys
+import os
 import importlib
 from typing import List, Tuple, Dict
 from dataclasses import dataclass
@@ -90,6 +91,14 @@ def check_ml_dependencies() -> List[DependencyCheck]:
         ('anthropic', 'anthropic'),
     ]
 
+    accel = (os.getenv("OMRAG_ACCELERATOR") or os.getenv("OMRAG_DEVICE") or "").strip().lower()
+    intel_flag = os.getenv("OMRAG_INTEL_GPU", "").strip().lower() in {"1", "true", "yes", "y", "on"}
+    if accel == "xpu" or accel == "intel" or intel_flag:
+        packages.extend([
+            ("intel-extension-for-pytorch", "intel_extension_for_pytorch"),
+            ("oneccl_bindings_for_pytorch", "oneccl_bindings_for_pytorch"),
+        ])
+
     results = []
     total = len(packages)
     for i, (pkg, import_name) in enumerate(packages, 1):
@@ -166,6 +175,8 @@ def check_torch_features():
         print(f"{'='*60}")
         print(f"✅ PyTorch version: {torch.__version__}")
         print(f"   CUDA available: {torch.cuda.is_available()}")
+        if getattr(torch, "xpu", None):
+            print(f"   XPU available: {torch.xpu.is_available()}")
         if torch.cuda.is_available():
             print(f"   CUDA version: {torch.version.cuda}")
             print(f"   GPU count: {torch.cuda.device_count()}")

@@ -98,12 +98,17 @@ services:
     build:
       context: .
       dockerfile: services/embedding_service/Dockerfile
+      args:
+        PIP_EXTRA_INDEX_URL: ${PIP_EXTRA_INDEX_URL:-}
+        INSTALL_INTEL_GPU: ${OMRAG_INTEL_GPU:-0}
     container_name: orag-embedding
+    env_file:
+      - ./profiles/embedding.env
     environment:
-      - EMBEDDING_HOST=0.0.0.0
-      - EMBEDDING_PORT=8002
-      - EMBEDDING_MODEL_NAME=sentence-transformers/all-mpnet-base-v2
-      - EMBEDDING_DEVICE=cpu
+      - OMRAG_ACCELERATOR=${OMRAG_ACCELERATOR:-}
+      - OMRAG_INTEL_GPU=${OMRAG_INTEL_GPU:-}
+      - SYCL_DEVICE_FILTER=${SYCL_DEVICE_FILTER:-}
+      - ONEAPI_DEVICE_SELECTOR=${ONEAPI_DEVICE_SELECTOR:-}
     ports:
       - "8002:8002"
     volumes:
@@ -140,6 +145,9 @@ services:
     build:
       context: .
       dockerfile: services/episodic_memory_service/Dockerfile
+      args:
+        PIP_EXTRA_INDEX_URL: ${PIP_EXTRA_INDEX_URL:-}
+        INSTALL_INTEL_GPU: ${OMRAG_INTEL_GPU:-0}
     container_name: orag-episodic-memory
     depends_on:
       milvus:
@@ -150,6 +158,10 @@ services:
       - EPISODIC_MEMORY_MILVUS__HOST=milvus
       - EPISODIC_MEMORY_MILVUS__PORT=19530
       - EPISODIC_MEMORY_EMBEDDING_SERVICE_URL=http://embedding-service:8002
+      - OMRAG_ACCELERATOR=${OMRAG_ACCELERATOR:-}
+      - OMRAG_INTEL_GPU=${OMRAG_INTEL_GPU:-}
+      - SYCL_DEVICE_FILTER=${SYCL_DEVICE_FILTER:-}
+      - ONEAPI_DEVICE_SELECTOR=${ONEAPI_DEVICE_SELECTOR:-}
     ports:
       - "8004:8004"
     volumes:
@@ -163,6 +175,9 @@ services:
     build:
       context: .
       dockerfile: services/semantic_memory_service/Dockerfile
+      args:
+        PIP_EXTRA_INDEX_URL: ${PIP_EXTRA_INDEX_URL:-}
+        INSTALL_INTEL_GPU: ${OMRAG_INTEL_GPU:-0}
     container_name: orag-semantic-memory
     depends_on:
       milvus:
@@ -173,6 +188,10 @@ services:
       - SEMANTIC_MEMORY_MILVUS__HOST=milvus
       - SEMANTIC_MEMORY_MILVUS__PORT=19530
       - SEMANTIC_MEMORY_EMBEDDING_SERVICE_URL=http://embedding-service:8002
+      - OMRAG_ACCELERATOR=${OMRAG_ACCELERATOR:-}
+      - OMRAG_INTEL_GPU=${OMRAG_INTEL_GPU:-}
+      - SYCL_DEVICE_FILTER=${SYCL_DEVICE_FILTER:-}
+      - ONEAPI_DEVICE_SELECTOR=${ONEAPI_DEVICE_SELECTOR:-}
     ports:
       - "8005:8005"
     volumes:
@@ -210,6 +229,9 @@ services:
     build:
       context: .
       dockerfile: services/memory_manager_service/Dockerfile
+      args:
+        PIP_EXTRA_INDEX_URL: ${PIP_EXTRA_INDEX_URL:-}
+        INSTALL_INTEL_GPU: ${OMRAG_INTEL_GPU:-0}
     container_name: orag-memory-manager
     depends_on:
       - working-memory-service
@@ -221,6 +243,10 @@ services:
       - MEMORY_MANAGER_MEMORY_SERVICES__WORKING_MEMORY_URL=http://working-memory-service:8003
       - MEMORY_MANAGER_MEMORY_SERVICES__EPISODIC_MEMORY_URL=http://episodic-memory-service:8004
       - MEMORY_MANAGER_MEMORY_SERVICES__SEMANTIC_MEMORY_URL=http://semantic-memory-service:8005
+      - OMRAG_ACCELERATOR=${OMRAG_ACCELERATOR:-}
+      - OMRAG_INTEL_GPU=${OMRAG_INTEL_GPU:-}
+      - SYCL_DEVICE_FILTER=${SYCL_DEVICE_FILTER:-}
+      - ONEAPI_DEVICE_SELECTOR=${ONEAPI_DEVICE_SELECTOR:-}
     ports:
       - "8007:8007"
     volumes:
@@ -261,6 +287,9 @@ services:
     build:
       context: .
       dockerfile: services/distillation_service/Dockerfile
+      args:
+        PIP_EXTRA_INDEX_URL: ${PIP_EXTRA_INDEX_URL:-}
+        INSTALL_INTEL_GPU: ${OMRAG_INTEL_GPU:-0}
     container_name: orag-distillation
     depends_on:
       - episodic-memory-service
@@ -271,6 +300,10 @@ services:
       - DISTILLATION_MEMORY__EPISODIC_MEMORY_URL=http://episodic-memory-service:8004
       - DISTILLATION_MEMORY__SEMANTIC_MEMORY_URL=http://semantic-memory-service:8005
       - DISTILLATION_RERANKING__ENABLED=false
+      - OMRAG_ACCELERATOR=${OMRAG_ACCELERATOR:-}
+      - OMRAG_INTEL_GPU=${OMRAG_INTEL_GPU:-}
+      - SYCL_DEVICE_FILTER=${SYCL_DEVICE_FILTER:-}
+      - ONEAPI_DEVICE_SELECTOR=${ONEAPI_DEVICE_SELECTOR:-}
     ports:
       - "8009:8009"
     volumes:

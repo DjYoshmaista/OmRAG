@@ -1,0 +1,9 @@
+# Episodic Memory Service Development Dependencies
+# Install with: pip install -r requirements-dev.txt
+#
+# These dependencies are for testing and development only.
+# Production containers should NOT include these.
+
+pytest>=7.4.0
+pytest-asyncio>=0.21.0
+pytest-cov>=4.1.0

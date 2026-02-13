@@ -64,7 +64,7 @@ class RerankingConfig(BaseSettings):
         description="Number of candidates to rerank"
     )
     batch_size: int = Field(default=32, description="Reranking batch size")
-    device: str = Field(default="cpu", description="Device for reranking (cpu/cuda)")
+    device: str = Field(default="cpu", description="Device for reranking (cpu/cuda/xpu)")
 
 
 class LearningToRankConfig(BaseSettings):

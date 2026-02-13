@@ -19,8 +19,8 @@ WORKDIR /build
 COPY build.zig build.zig.zon ./
 COPY src/ ./src/
 
-# Build the application
-RUN zig build -Doptimize=ReleaseSafe
+# Build the application (optimize for size)
+RUN zig build -Doptimize=ReleaseSmall -Dstrip=true
 
 # Stage 2: Runtime
 FROM alpine:3.18

@@ -17,7 +17,7 @@ class ModelConfig(BaseSettings):
     dimension: int = Field(default=384, description="Embedding dimension")
     max_length: int = Field(default=512, description="Maximum sequence length")
     batch_size: int = Field(default=32, description="Batch size for encoding")
-    device: str = Field(default="cpu", description="Device (cpu, cuda, mps)")
+    device: str = Field(default="cpu", description="Device (cpu, cuda, mps, xpu)")
     normalize: bool = Field(default=True, description="Normalize embeddings")
 
 

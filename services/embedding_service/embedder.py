@@ -17,6 +17,7 @@ import torch
 from sentence_transformers import SentenceTransformer
 
 from .config import ModelConfig, CacheConfig
+from shared.utils.python.accelerator import resolve_device
 
 
 logger = logging.getLogger(__name__)
@@ -80,7 +81,7 @@ class Embedder:
         self.config = model_config
         self.cache = EmbeddingCache(cache_config) if cache_config else None
         self.model = None
-        self.device = model_config.device
+        self.device = resolve_device(model_config.device, logger=logger)
 
     def load_model(self) -> None:
         """Load the embedding model."""

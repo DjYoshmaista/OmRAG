@@ -43,6 +43,26 @@ docker-compose logs -f
 docker-compose down
 ```
 
+### Production (No Bind Mounts)
+
+Run the full stack without bind mounts (container filesystem is immutable):
+
+```bash
+# Build and start all services
+docker-compose -f docker-compose.prod.yml up --build -d
+
+# Check status
+docker-compose -f docker-compose.prod.yml ps
+
+# View logs
+docker-compose -f docker-compose.prod.yml logs -f
+
+# Stop all services
+docker-compose -f docker-compose.prod.yml down
+```
+
+Note: `docker-compose.prod.yml` uses Docker configs for monitoring files and omits Promtail (it requires host bind mounts).
+
 ### Testing (Lightweight Setup)
 
 For integration tests:
@@ -65,14 +85,14 @@ docker-compose -f docker-compose.test.yml down -v
 
 ## Docker Compose Configurations
 
-### `docker-compose.yml` - Production-like Setup
+### `docker-compose.yml` - Full Stack (Dev-Friendly)
 
-Full stack with all services:
+Full stack with bind mounts for live code edits:
 - Redis (port 6379)
 - Milvus + dependencies (port 19530)
-- All 7 Omega-RAG services (ports 8001-8007)
+- All Omega-RAG services + monitoring
 
-**Use for**: Full system testing, demo, staging
+**Use for**: Full system testing, demo, local development with hot reload
 
 ### `docker-compose.dev.yml` - Development Setup
 
@@ -81,6 +101,25 @@ Infrastructure only:
 - Milvus + dependencies
 
 **Use for**: Local development with hot reload
+
+### `docker-compose.prod.yml` - Production (No Bind Mounts)
+
+Full stack with named volumes and Docker configs (no host bind mounts):
+- Redis (port 6379)
+- Milvus + dependencies (port 19530)
+- All Omega-RAG services + monitoring (Promtail omitted)
+
+**Use for**: Production-like deployments, immutable containers
+
+### `docker-compose.intel.yml` - Intel GPU Override
+
+Optional override that adds `/dev/dri` device mappings for Intel XPU:
+
+```bash
+docker compose -f docker-compose.yml -f docker-compose.intel.yml up -d
+```
+
+Use the same override with `docker-compose.prod.yml` for production.
 
 ### `docker-compose.test.yml` - Testing Setup
 
@@ -122,6 +161,12 @@ docker-compose build caching-service
 
 # Build without cache
 docker-compose build --no-cache
+```
+
+For Intel XPU wheels, set `PIP_EXTRA_INDEX_URL` when building:
+
+```bash
+PIP_EXTRA_INDEX_URL=<intel xpu wheel index> docker compose build
 ```
 
 ### Start/Stop Services
@@ -210,6 +255,30 @@ environment:
   - CACHING_L2__DEFAULT_TTL=7200
 ```
 
+### Embedding Profile
+
+Embedding defaults are centralized in:
+
+```text
+profiles/embedding.env
+```
+
+Edit that file to change the embedding model/device for `docker-compose.yml` and `docker-compose.prod.yml`.
+
+### Accelerator Settings
+
+Global accelerator overrides (apply to all ML services):
+
+```text
+OMRAG_ACCELERATOR=xpu
+OMRAG_INTEL_GPU=1
+SYCL_DEVICE_FILTER=gpu
+ONEAPI_DEVICE_SELECTOR=level_zero:gpu
+```
+
+Set these in `.env` (created by `scripts/install.sh` when Intel GPU support is enabled).
+`OMRAG_INTEL_GPU=1` also enables Intel-specific wheels during Docker builds via build args.
+
 ---
 
 ## Volumes
@@ -235,6 +304,8 @@ Development mode with live code updates:
 volumes:
   - ./services/caching_service:/app  # Live reload
 ```
+
+Production mode avoids bind mounts entirely; it uses named volumes and Docker configs.
 
 ---
 
@@ -449,8 +520,8 @@ test:
 ### Build for Production
 
 ```bash
-# Build with production tags
-docker-compose build
+# Build with production compose
+docker-compose -f docker-compose.prod.yml build
 
 # Tag images
 docker tag orag-caching:latest registry.example.com/orag-caching:v1.0.0
@@ -633,5 +704,5 @@ watchmedo auto-restart --patterns="*.py" --recursive -- python main.py
 
 ---
 
-**Last Updated**: 2025-11-13
+**Last Updated**: 2026-02-03
 **Maintained By**: OmRAG Development Team

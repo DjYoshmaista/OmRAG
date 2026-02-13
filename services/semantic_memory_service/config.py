@@ -39,7 +39,7 @@ class EmbeddingConfig(BaseSettings):
         default="sentence-transformers/all-mpnet-base-v2",
         description="Embedding model name",
     )
-    device: str = Field(default="cpu", description="Device (cpu, cuda)")
+    device: str = Field(default="cpu", description="Device (cpu, cuda, xpu)")
 
 
 class ServiceConfig(BaseSettings):

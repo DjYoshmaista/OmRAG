@@ -59,6 +59,32 @@ echo ""
 read -p "Enter choice [1-4]: " choice
 echo ""
 
+ENABLE_INTEL_GPU=0
+if [[ "$choice" =~ ^[234]$ ]]; then
+    read -p "Enable Intel GPU (oneAPI/XPU) support? (y/N): " -n 1 -r
+    echo ""
+    if [[ $REPLY =~ ^[Yy]$ ]]; then
+        ENABLE_INTEL_GPU=1
+    fi
+    echo ""
+fi
+
+upsert_env_var() {
+    local file=$1
+    local key=$2
+    local value=$3
+    if [ -f "$file" ] && grep -q "^${key}=" "$file"; then
+        sed -i "s#^${key}=.*#${key}=${value}#" "$file"
+    else
+        echo "${key}=${value}" >> "$file"
+    fi
+}
+
+if [ "$ENABLE_INTEL_GPU" -eq 1 ] && [ -z "${INTEL_PYTORCH_INDEX_URL}" ]; then
+    read -p "Intel PyTorch XPU wheel index URL (optional): " INTEL_PYTORCH_INDEX_URL
+    echo ""
+fi
+
 case $choice in
     1)
         echo -e "${YELLOW}📥 Installing production dependencies...${NC}"
@@ -76,7 +102,17 @@ case $choice in
         echo -e "${GREEN}   ✅ Step 1/2 complete${NC}"
         echo ""
         echo -e "${BLUE}   [Step 2/2] ML/AI packages (~15 packages, ~5-8 GB)${NC}"
-        pip install -r requirements-ml.txt --progress-bar on
+        ML_REQUIREMENTS_FILE="requirements-ml.txt"
+        ML_PIP_ARGS=(--progress-bar on)
+        if [ "$ENABLE_INTEL_GPU" -eq 1 ]; then
+            ML_REQUIREMENTS_FILE="requirements-ml-intel.txt"
+            if [ -n "${INTEL_PYTORCH_INDEX_URL}" ]; then
+                ML_PIP_ARGS+=(--extra-index-url "${INTEL_PYTORCH_INDEX_URL}")
+            else
+                echo -e "${YELLOW}⚠️  INTEL_PYTORCH_INDEX_URL not set; Intel XPU wheels may not install${NC}"
+            fi
+        fi
+        pip install -r "$ML_REQUIREMENTS_FILE" "${ML_PIP_ARGS[@]}"
         echo -e "${GREEN}   ✅ Step 2/2 complete${NC}"
         INSTALL_TYPE="Production + ML"
         ;;
@@ -89,7 +125,17 @@ case $choice in
         echo -e "${GREEN}   ✅ Step 1/4 complete${NC}"
         echo ""
         echo -e "${BLUE}   [Step 2/4] ML/AI packages (~15 packages, ~5-8 GB)${NC}"
-        pip install -r requirements-ml.txt --progress-bar on
+        ML_REQUIREMENTS_FILE="requirements-ml.txt"
+        ML_PIP_ARGS=(--progress-bar on)
+        if [ "$ENABLE_INTEL_GPU" -eq 1 ]; then
+            ML_REQUIREMENTS_FILE="requirements-ml-intel.txt"
+            if [ -n "${INTEL_PYTORCH_INDEX_URL}" ]; then
+                ML_PIP_ARGS+=(--extra-index-url "${INTEL_PYTORCH_INDEX_URL}")
+            else
+                echo -e "${YELLOW}⚠️  INTEL_PYTORCH_INDEX_URL not set; Intel XPU wheels may not install${NC}"
+            fi
+        fi
+        pip install -r "$ML_REQUIREMENTS_FILE" "${ML_PIP_ARGS[@]}"
         echo -e "${GREEN}   ✅ Step 2/4 complete${NC}"
         echo ""
         echo -e "${BLUE}   [Step 3/4] Testing packages (~20 packages)${NC}"
@@ -105,9 +151,34 @@ case $choice in
         echo -e "${YELLOW}📥 Installing all dependencies...${NC}"
         echo -e "${YELLOW}   This may take 20-40 minutes...${NC}"
         echo ""
-        echo -e "${BLUE}   Installing ~100 packages (production + ML + testing + dev)${NC}"
-        pip install -r requirements-all.txt --progress-bar on
-        echo -e "${GREEN}   ✅ All dependencies installed${NC}"
+        if [ "$ENABLE_INTEL_GPU" -eq 1 ]; then
+            echo -e "${BLUE}   [Step 1/4] Core production packages (~40 packages)${NC}"
+            pip install -r requirements.txt --progress-bar on
+            echo -e "${GREEN}   ✅ Step 1/4 complete${NC}"
+            echo ""
+            echo -e "${BLUE}   [Step 2/4] ML/AI packages (~15 packages, ~5-8 GB)${NC}"
+            ML_REQUIREMENTS_FILE="requirements-ml-intel.txt"
+            ML_PIP_ARGS=(--progress-bar on)
+            if [ -n "${INTEL_PYTORCH_INDEX_URL}" ]; then
+                ML_PIP_ARGS+=(--extra-index-url "${INTEL_PYTORCH_INDEX_URL}")
+            else
+                echo -e "${YELLOW}⚠️  INTEL_PYTORCH_INDEX_URL not set; Intel XPU wheels may not install${NC}"
+            fi
+            pip install -r "$ML_REQUIREMENTS_FILE" "${ML_PIP_ARGS[@]}"
+            echo -e "${GREEN}   ✅ Step 2/4 complete${NC}"
+            echo ""
+            echo -e "${BLUE}   [Step 3/4] Testing packages (~20 packages)${NC}"
+            pip install -r requirements-test.txt --progress-bar on
+            echo -e "${GREEN}   ✅ Step 3/4 complete${NC}"
+            echo ""
+            echo -e "${BLUE}   [Step 4/4] Development tools (~25 packages)${NC}"
+            pip install -r requirements-dev.txt --progress-bar on
+            echo -e "${GREEN}   ✅ Step 4/4 complete${NC}"
+        else
+            echo -e "${BLUE}   Installing ~100 packages (production + ML + testing + dev)${NC}"
+            pip install -r requirements-all.txt --progress-bar on
+            echo -e "${GREEN}   ✅ All dependencies installed${NC}"
+        fi
         INSTALL_TYPE="Complete"
         ;;
     *)
@@ -115,6 +186,17 @@ case $choice in
         exit 1
         ;;
 esac
+
+if [ "$ENABLE_INTEL_GPU" -eq 1 ]; then
+    INSTALL_TYPE="${INSTALL_TYPE} + Intel GPU"
+    upsert_env_var ".env" "OMRAG_INTEL_GPU" "1"
+    upsert_env_var ".env" "OMRAG_ACCELERATOR" "xpu"
+    upsert_env_var ".env" "SYCL_DEVICE_FILTER" "gpu"
+    upsert_env_var ".env" "ONEAPI_DEVICE_SELECTOR" "level_zero:gpu"
+    if [ -n "${INTEL_PYTORCH_INDEX_URL}" ]; then
+        upsert_env_var ".env" "PIP_EXTRA_INDEX_URL" "${INTEL_PYTORCH_INDEX_URL}"
+    fi
+fi
 
 echo ""
 echo -e "${GREEN}╔════════════════════════════════════════════════════════════╗${NC}"
@@ -139,7 +221,11 @@ if python scripts/verify_dependencies.py; then
     echo ""
     echo -e "${BLUE}Next steps:${NC}"
     echo -e "  1. Activate the environment: ${YELLOW}source venv/bin/activate${NC}"
-    echo -e "  2. Start services: ${YELLOW}docker-compose up -d${NC}"
+    if [ "$ENABLE_INTEL_GPU" -eq 1 ]; then
+        echo -e "  2. Start services (Intel GPU): ${YELLOW}docker compose -f docker-compose.yml -f docker-compose.intel.yml up -d${NC}"
+    else
+        echo -e "  2. Start services: ${YELLOW}docker-compose up -d${NC}"
+    fi
     echo -e "  3. Run tests: ${YELLOW}python tests/run_test_suite.py${NC}"
     echo -e "  4. Check health: ${YELLOW}curl http://localhost:8001/health${NC}"
     echo ""

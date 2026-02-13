@@ -23,6 +23,7 @@ class RLConfig(BaseSettings):
     buffer_size: int = Field(default=100000, description="Replay buffer size")
     training_frequency: int = Field(default=100, description="Steps between training")
     model_save_frequency: int = Field(default=1000, description="Steps between model saves")
+    device: str = Field(default="cpu", description="Device (cpu, cuda, xpu)")
 
 
 class MemoryServiceConfig(BaseSettings):

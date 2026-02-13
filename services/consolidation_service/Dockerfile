@@ -20,7 +20,7 @@ RUN pip install --no-cache-dir -r /tmp/shared_requirements.txt && \
     pip install --no-cache-dir -r /tmp/service_requirements.txt
 
 # Final stage
-FROM python:3.13
+FROM python:3.13-slim
 
 # Install runtime dependencies
 RUN apt-get update && apt-get install -y \

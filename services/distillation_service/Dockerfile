@@ -6,6 +6,9 @@ FROM python:3.13-slim as builder
 
 WORKDIR /build
 
+ARG PIP_EXTRA_INDEX_URL
+ARG INSTALL_INTEL_GPU=0
+
 # Install build dependencies
 RUN apt-get update && apt-get install -y \
     gcc \
@@ -20,8 +23,10 @@ COPY shared/utils/python/requirements.txt ./shared_requirements.txt
 RUN python -m venv /opt/venv
 ENV PATH="/opt/venv/bin:$PATH"
 RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r shared_requirements.txt && \
-    pip install --no-cache-dir -r service_requirements.txt
+    if [ -n "$PIP_EXTRA_INDEX_URL" ]; then EXTRA_INDEX="--extra-index-url $PIP_EXTRA_INDEX_URL"; else EXTRA_INDEX=""; fi && \
+    pip install --no-cache-dir $EXTRA_INDEX -r shared_requirements.txt && \
+    pip install --no-cache-dir $EXTRA_INDEX -r service_requirements.txt && \
+    if [ "$INSTALL_INTEL_GPU" = "1" ]; then pip install --no-cache-dir $EXTRA_INDEX intel-extension-for-pytorch oneccl_bindings_for_pytorch; fi
 
 # Stage 2: Runtime
 FROM python:3.13-slim

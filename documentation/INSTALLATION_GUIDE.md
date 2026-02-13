@@ -88,6 +88,10 @@ pip install -r requirements-dev.txt
 
 **Use case:** Active development on O-RAG codebase
 
+**Note:** Service-level dev/test dependencies are separated into `services/*/requirements-dev.txt`
+and shared utilities dev deps live in `shared/utils/python/requirements-dev.txt`. Install these
+only if you are running service unit tests or linting on that service.
+
 ### Option 4: Complete Installation
 
 **Size:** ~8-10 GB
@@ -230,6 +234,24 @@ pip install torch>=2.1.0 --index-url https://download.pytorch.org/whl/cu121
 
 # ONNX Runtime GPU
 pip install onnxruntime-gpu>=1.16.0
+```
+
+#### GPU Support (Intel oneAPI/XPU)
+
+For Intel GPU acceleration (SYCL/XPU):
+
+```bash
+export INTEL_PYTORCH_INDEX_URL=<intel xpu wheel index>
+pip install -r requirements-ml-intel.txt --extra-index-url "$INTEL_PYTORCH_INDEX_URL"
+```
+
+Enable Intel XPU at runtime by setting in `.env`:
+
+```text
+OMRAG_INTEL_GPU=1
+OMRAG_ACCELERATOR=xpu
+SYCL_DEVICE_FILTER=gpu
+ONEAPI_DEVICE_SELECTOR=level_zero:gpu
 ```
 
 ### 4. Install Testing Dependencies (Optional)

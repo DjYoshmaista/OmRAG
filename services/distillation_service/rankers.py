@@ -11,6 +11,7 @@ import numpy as np
 import structlog
 
 from .config import BM25Config, RankingConfig, RerankingConfig
+from shared.utils.python.accelerator import resolve_device
 
 
 logger = structlog.get_logger()
@@ -333,16 +334,17 @@ class CrossEncoderReranker:
         try:
             from sentence_transformers import CrossEncoder
 
+            device = resolve_device(self.config.device, logger=logger)
             self.model = CrossEncoder(
                 self.config.model_name,
-                device=self.config.device
+                device=device
             )
             self.loaded = True
 
             logger.info(
                 "Cross-encoder loaded",
                 model=self.config.model_name,
-                device=self.config.device
+                device=device
             )
         except Exception as e:
             logger.error("Failed to load cross-encoder", error=str(e))

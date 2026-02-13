@@ -1,32 +1,27 @@
+# Python artifacts
+venv/
+shared/venv/
+**/__pycache__/
+**/*.pyc
+**/.pytest_cache/
+**/.ruff_cache/
+**/.mypy_cache/
+
+# Node artifacts
+**/node_modules/
+**/.turbo/
+
+# Logs and reports
+test_logs/
 test_reports/
 docker_validation_logs/
-test_logs/
-**logs/
-*logs/
-test_reports/*
-test_logs/*
-**/test_reports/
-**/test_logs/
-**/*logs/
-ENV_DIR/
-ENV_DIR/*
-**/ENV_DIR/
-**/ENV_DIR/*
-virtenv/
-**/virtenv/
-**/virtenv/*
-virtenv/*
-venv/
-venv/*
-**/venv/*
-**/venv/
-documentation/dev
-documentation/dev/*
-**/.zig-cache/
-.zig-cache
-zig-out/
-**/zig-out/
-**/__pycache__/
-__pycache__/
-**.pyc
+*.log
+
+# Local env files
 .env
+**/.env
+
+# Zig build artifacts
+shared/zig_libs/.zig-cache/
+shared/zig_libs/zig-out/
+shared/zig_libs/test_io
